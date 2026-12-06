@@ -3,1412 +3,495 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KFUPath | مسار التخرج الذكي - جامعة الملك فهد للبترول والمعادن</title>
-  
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Google Fonts: Cairo (Arabic) & Inter (English) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  
-  <!-- Phosphor Icons -->
-  <script src="https://unpkg.com/@phosphor-icons/web"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            kfupm: {
-              green: '#006838',
-              dark: '#004d29',
-              light: '#e6f2ec',
-              gold: '#C5A059',
-              goldLight: '#f8f3e8',
-              sand: '#F7F6F2',
-              slate: '#1E293B'
-            }
-          },
-          fontFamily: {
-            arabic: ['Cairo', 'sans-serif'],
-            english: ['Inter', 'sans-serif']
-          }
-        }
-      }
-    }
-  </script>
-
+  <title>KFUPath | KFUPM Graduation Navigation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-    /* Typography switching based on dir */
-    html[dir="rtl"] body {
+    /* =====================================================================
+       MIDNIGHT-SLATE & NEON-EMERALD DESIGN TOKENS
+       ===================================================================== */
+    :root {
+      --bg: #070B0E;
+      --surface: #0B1114;
+      --surface-2: #121B20;
+      --border: #1E2D35;
+      --emerald: #10B981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --amber: #F59E0B;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --text: #F1F5F9;
+      --muted: #8FA3B0;
+      --r: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
       font-family: 'Cairo', sans-serif;
+      line-height: 1.5;
+      padding-bottom: 40px;
     }
-    html[dir="ltr"] body {
-      font-family: 'Inter', sans-serif;
+    html[dir="ltr"] body { font-family: 'Inter', sans-serif; }
+
+    /* LAYOUT & HEADER */
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 0;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-badge {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--emerald-dim); border: 1px solid var(--emerald);
+      color: var(--emerald); font-weight: 800; display: grid; place-items: center;
+    }
+    .logo h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.3px; }
+    .logo small { display: block; font-size: 11px; color: var(--muted); }
+
+    /* BUTTONS & TABS */
+    .btn {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 13px; font-family: inherit; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { border-color: var(--emerald); }
+    .btn-em { background: var(--emerald); color: #04130D; border-color: var(--emerald); }
+    .btn-am { background: var(--amber-dim); color: var(--amber); border-color: rgba(245,158,11,0.4); }
+
+    .tabs { display: flex; gap: 6px; margin: 18px 0; overflow-x: auto; }
+    .tab {
+      background: var(--surface); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 16px; font-family: inherit; font-size: 13px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .tab.active { background: var(--emerald-dim); color: var(--emerald); border-color: var(--emerald); }
+
+    /* CARDS & GRIDS */
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 16px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; align-items: start; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .tag {
+      font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 99px;
+      background: var(--emerald-dim); color: var(--emerald); border: 1px solid rgba(16,185,129,0.3);
+    }
+    .tag-am { background: var(--amber-dim); color: var(--amber); border-color: rgba(245,158,11,0.3); }
+
+    /* TAB 1: STEPS & MAP */
+    select {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 12px; font-family: inherit; font-size: 13px; font-weight: 700;
+    }
+    .steps { display: flex; flex-direction: column; gap: 6px; max-height: 440px; overflow-y: auto; margin-top: 10px; }
+    .step {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; color: var(--text); text-align: start; cursor: pointer;
+    }
+    .step.active { border-color: var(--emerald); background: var(--emerald-dim); }
+    .step-n {
+      width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 11px; font-weight: 800; display: grid; place-items: center;
+    }
+    .step.active .step-n { background: var(--emerald); color: #04130D; border-color: var(--emerald); }
+
+    .detail-banner {
+      background: var(--surface-2); border-inline-start: 3px solid var(--amber);
+      border-radius: 8px; padding: 12px; margin-bottom: 12px;
+    }
+    .map-box {
+      background: #06090C; border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px;
+    }
+    .map-box svg { width: 100%; height: auto; display: block; }
+    @keyframes flow { to { stroke-dashoffset: -18; } }
+    .dash-anim { stroke-dasharray: 5 4; animation: flow 0.9s linear infinite; }
+
+    /* TAB 2: FAMILY & SEATING */
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .info-cell { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .info-cell small { display: block; font-size: 11px; color: var(--muted); }
+    .info-cell strong { font-size: 14px; color: var(--emerald); }
+
+    .seat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+    .seat {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; padding: 8px 2px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .seat.res { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+    .seat.sel { background: var(--emerald); color: #04130D; border-color: var(--emerald); }
+
+    /* TAB 3: RADAR */
+    .radar-scope {
+      width: 220px; height: 220px; border-radius: 50%; margin: 14px auto;
+      border: 1px solid var(--emerald); position: relative; display: grid; place-items: center;
+      background: radial-gradient(circle, var(--emerald-dim) 0%, transparent 72%);
+    }
+    .ring { position: absolute; border-radius: 50%; border: 1px dashed rgba(16,185,129,0.3); }
+    .dot-fam { width: 12px; height: 12px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .dot-grad {
+      position: absolute; width: 14px; height: 14px; border-radius: 50%;
+      background: var(--amber); box-shadow: 0 0 10px var(--amber); transition: 0.4s ease;
     }
 
-    /* Animated SVG Path Dash */
-    @keyframes dashFlow {
-      to {
-        stroke-dashoffset: -24;
-      }
+    /* MODAL */
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      place-items: center; padding: 16px; z-index: 30;
     }
-    .animate-route {
-      stroke-dasharray: 8 4;
-      animation: dashFlow 1s linear infinite;
+    .modal.open { display: grid; }
+    .modal-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      max-width: 620px; width: 100%; max-height: 80vh; display: flex; flex-direction: column;
     }
-
-    /* Pulse ring for map pins & radar */
-    @keyframes radarSweep {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .radar-sweep {
-      transform-origin: 50% 50%;
-      animation: radarSweep 4s linear infinite;
-    }
-
-    @keyframes softPulse {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.25); opacity: 0.3; }
-    }
-    .pulse-ring {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: softPulse 2s ease-in-out infinite;
-    }
-
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 8px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 8px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #006838;
-    }
+    pre { padding: 14px; font-size: 11px; color: #A7F3D0; overflow: auto; direction: ltr; text-align: left; }
   </style>
 </head>
-<body class="bg-kfupm-sand text-slate-800 min-h-screen flex flex-col selection:bg-kfupm-green selection:text-white">
+<body>
 
-  <!-- Top Navigation Header -->
-  <header class="bg-kfupm-dark text-white shadow-lg sticky top-0 z-40 border-b-4 border-kfupm-gold">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand Identity -->
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-white/10 border border-kfupm-gold/60 flex items-center justify-center shadow-inner">
-          <i class="ph-fill ph-graduation-cap text-2xl text-kfupm-gold"></i>
-        </div>
+  <header>
+    <div class="wrap flex-between">
+      <div class="logo">
+        <div class="logo-badge">KF</div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">KFUPath</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-kfupm-gold/20 text-kfupm-gold border border-kfupm-gold/40">
-              V3 DEMO
-            </span>
-          </div>
-          <p id="header-subtitle" class="text-xs text-emerald-100/90">
-            منصة الإرشاد الذكي لحفل التخرج - جامعة الملك فهد للبترول والمعادن
-          </p>
+          <h1>KFUPath</h1>
+          <small id="txt-sub">نظام الإرشاد الذكي لحفل التخرج • KFUPM</small>
         </div>
       </div>
-
-      <!-- Header Actions -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <!-- JSON / Tech Guide Button -->
-        <button onclick="toggleJsonModal(true)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-semibold transition border border-white/15">
-          <i class="ph ph-code text-kfupm-gold text-base"></i>
-          <span id="btn-json-label">المصدر التقني (JSON)</span>
-        </button>
-
-        <!-- Language Switcher -->
-        <button onclick="toggleLanguage()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-kfupm-gold hover:bg-amber-500 text-kfupm-dark font-bold text-xs sm:text-sm shadow transition">
-          <i class="ph ph-translate text-base"></i>
-          <span id="lang-toggle-text">English</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Primary Role Navigation Tabs -->
-    <div class="bg-kfupm-green/90 border-t border-white/10">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto no-scrollbar">
-        <button onclick="switchTab('graduate')" id="tab-graduate" class="role-tab flex items-center gap-2 px-4 sm:px-6 py-3 text-sm font-bold border-b-4 border-kfupm-gold text-white whitespace-nowrap transition">
-          <i class="ph-fill ph-student text-lg text-kfupm-gold"></i>
-          <span data-i18n="tabGraduate">مسار الخريج (11 خطوة)</span>
-        </button>
-        <button onclick="switchTab('family')" id="tab-family" class="role-tab flex items-center gap-2 px-4 sm:px-6 py-3 text-sm font-semibold border-b-4 border-transparent text-emerald-100 hover:text-white whitespace-nowrap transition">
-          <i class="ph-fill ph-users-three text-lg"></i>
-          <span data-i18n="tabFamily">دعوة ومسار العائلة</span>
-        </button>
-        <button onclick="switchTab('radar')" id="tab-radar" class="role-tab flex items-center gap-2 px-4 sm:px-6 py-3 text-sm font-semibold border-b-4 border-transparent text-emerald-100 hover:text-white whitespace-nowrap transition">
-          <i class="ph-fill ph-radar text-lg"></i>
-          <span data-i18n="tabRadar">رادار اللقاء بعد الحفل</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-300/30">V3 Sim</span>
-        </button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-am" onclick="toggleModal(true)" id="btn-json">JSON</button>
+        <button class="btn btn-em" onclick="toggleLang()" id="btn-lang">English</button>
       </div>
     </div>
   </header>
 
-  <!-- Main Content Container -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <main class="wrap">
+    <!-- TOP TABS -->
+    <nav class="tabs">
+      <button class="tab active" data-t="grad" onclick="setTab('grad')" id="t-grad">1. مسار الخريج (11 خطوة)</button>
+      <button class="tab" data-t="fam" onclick="setTab('fam')" id="t-fam">2. دعوة العائلة والمقاعد</button>
+      <button class="tab" data-t="rad" onclick="setTab('rad')" id="t-rad">3. رادار اللقاء (V3)</button>
+    </nav>
 
-    <!-- ===================================================================== -->
-    <!-- VIEW 1: GRADUATE JOURNEY & 2D STADIUM MAP                             -->
-    <!-- ===================================================================== -->
-    <section id="view-graduate" class="space-y-6">
-      
-      <!-- Graduate Profile Selector Banner -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-          <label for="grad-select" class="text-sm font-bold text-slate-700 flex items-center gap-2 whitespace-nowrap">
-            <i class="ph-fill ph-identification-card text-kfupm-green text-xl"></i>
-            <span data-i18n="selectGradProfile">ملف الخريج التجريبي:</span>
-          </label>
-          <select id="grad-select" onchange="selectGraduate(this.value)" class="bg-slate-50 border border-slate-300 text-slate-900 text-sm font-semibold rounded-xl focus:ring-kfupm-green focus:border-kfupm-green block w-full sm:w-80 p-2.5">
-            <!-- Populated dynamically from JSON -->
-          </select>
-        </div>
-
-        <!-- Live Assigned Telemetry Badges -->
-        <div id="grad-assignments" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <!-- Populated dynamically -->
-        </div>
+    <!-- PANEL 1: GRADUATE 11-STEP JOURNEY & 2D MAP -->
+    <section id="p-grad" class="panel active">
+      <div class="card flex-between" style="margin-bottom:14px;">
+        <select id="grad-sel" onchange="setGrad(this.value)"></select>
+        <div id="grad-tags" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
       </div>
 
-      <!-- Main Split Workspace: 11-Step Timeline + 2D Stadium Map -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        <!-- Left/Right Column: Official 11-Step Journey -->
-        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
-          <div class="p-4 sm:p-5 bg-gradient-to-l from-kfupm-dark to-kfupm-green text-white flex items-center justify-between">
-            <div>
-              <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
-                <i class="ph-fill ph-list-numbers text-kfupm-gold text-xl"></i>
-                <span data-i18n="journeyTitle">رحلة الخريج الرسمية (11 خطوة)</span>
-              </h2>
-              <p class="text-xs text-emerald-100 mt-0.5" data-i18n="journeySubtitle">اختر أي خطوة لتحديث المسار التفاعلي على خريطة الاستاد</p>
-            </div>
-            <span id="step-counter-badge" class="px-3 py-1 rounded-full bg-white/15 text-xs font-bold border border-white/20">
-              1 / 11
-            </span>
+      <div class="grid-2">
+        <div class="card">
+          <div class="flex-between">
+            <strong style="font-size:14px;" id="txt-steps">الخطوات الرسمية (11)</strong>
+            <span class="tag" id="step-count">1 / 11</span>
           </div>
-
-          <!-- Prev / Next Step Quick Controls -->
-          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-            <button onclick="changeStep(-1)" id="btn-prev-step" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1 disabled:opacity-40">
-              <i class="ph ph-caret-right rtl:rotate-0 ltr:rotate-180"></i>
-              <span data-i18n="prevStep">السابق</span>
-            </button>
-            <span id="active-step-phase" class="text-xs font-bold text-kfupm-green bg-kfupm-light px-2.5 py-1 rounded-md">
-              مرحلة الاستعداد
-            </span>
-            <button onclick="changeStep(1)" id="btn-next-step" class="px-3 py-1.5 rounded-lg bg-kfupm-green hover:bg-kfupm-dark text-xs font-bold text-white flex items-center gap-1 disabled:opacity-40">
-              <span data-i18n="nextStep">الخطوة التالية</span>
-              <i class="ph ph-caret-left rtl:rotate-0 ltr:rotate-180"></i>
-            </button>
-          </div>
-
-          <!-- Scrollable 11 Steps List -->
-          <div id="steps-container" class="p-3 sm:p-4 space-y-2.5 max-h-[540px] overflow-y-auto">
-            <!-- Steps rendered dynamically -->
-          </div>
+          <div class="steps" id="step-list"></div>
         </div>
 
-        <!-- Right/Left Column: Interactive 2D Stadium Map & Active Step Action Card -->
-        <div class="lg:col-span-7 space-y-4">
-          
-          <!-- Active Step Guidance Card -->
-          <div id="active-step-card" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-s-4 border-kfupm-gold border border-slate-200">
-            <!-- Populated dynamically -->
+        <div class="card">
+          <div class="detail-banner" id="step-detail"></div>
+          <div class="flex-between" style="margin-bottom:8px;">
+            <strong style="font-size:13px;" id="txt-map">خريطة الاستاد التفاعلية (2D)</strong>
+            <span class="tag tag-am" id="map-badge">Zone A</span>
           </div>
+          <div class="map-box">
+            <svg viewBox="0 0 600 380" aria-label="KFUPM Stadium 2D Map">
+              <!-- Ring Road -->
+              <line x1="30" y1="350" x2="570" y2="350" stroke="#1E2D35" stroke-width="12" stroke-linecap="round"/>
+              <text x="300" y="354" text-anchor="middle" fill="#8FA3B0" font-size="9">طريق الحزام الجامعي • Ring Road</text>
 
-          <!-- 2D Interactive Stadium Schematic -->
-          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div>
-                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <i class="ph-fill ph-map-trifold text-kfupm-green text-xl"></i>
-                  <span data-i18n="stadiumMapTitle">خريطة استاد الجامعة التفاعلية (2D)</span>
-                </h3>
-                <p class="text-xs text-slate-500" data-i18n="stadiumMapHint">انقر على أي بوابة أو منطقة لمشاهدة التفاصيل</p>
-              </div>
+              <!-- Gathering Zones -->
+              <rect id="mz-A" x="70" y="298" width="155" height="32" rx="6" fill="#121B20" stroke="#1E2D35" stroke-width="1.5"/>
+              <text x="147" y="318" text-anchor="middle" fill="#F1F5F9" font-size="10">منطقة التجمع A</text>
+              <rect id="mz-B" x="375" y="298" width="155" height="32" rx="6" fill="#121B20" stroke="#1E2D35" stroke-width="1.5"/>
+              <text x="452" y="318" text-anchor="middle" fill="#F1F5F9" font-size="10">منطقة التجمع B</text>
 
-              <!-- Toggle Proposed Family Numbered Seating Overlay -->
-              <label class="inline-flex items-center gap-2 cursor-pointer bg-kfupm-goldLight px-3 py-1.5 rounded-xl border border-kfupm-gold/40">
-                <input type="checkbox" id="toggle-family-overlay" checked onchange="renderStadiumMap()" class="rounded text-kfupm-green focus:ring-kfupm-green">
-                <span class="text-xs font-bold text-slate-800" data-i18n="showFamilyProposal">إظهار مقترح ترقيم مقاعد العائلات</span>
-              </label>
-            </div>
+              <!-- Reunion Plaza -->
+              <rect x="28" y="18" width="140" height="46" rx="8" fill="rgba(16,185,129,0.1)" stroke="#10B981" stroke-dasharray="4 3"/>
+              <text x="98" y="38" text-anchor="middle" fill="#10B981" font-size="10" font-weight="bold">ساحة اللقاء (بوابة 1)</text>
+              <text x="98" y="52" text-anchor="middle" fill="#8FA3B0" font-size="8">Reunion Plaza</text>
 
-            <!-- Responsive SVG Map Wrapper -->
-            <div class="relative w-full bg-slate-900 rounded-xl overflow-hidden border border-slate-700 shadow-inner">
-              <svg id="stadium-svg" viewBox="0 0 800 540" class="w-full h-auto block select-none" role="img" aria-label="KFUPM Stadium 2D Map">
-                <defs>
-                  <!-- Subtle grid pattern -->
-                  <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
-                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
-                  </pattern>
-                  <!-- Glow filter -->
-                  <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation="4" result="blur" />
-                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                  </filter>
-                  <!-- Arrowhead marker -->
-                  <marker id="routeArrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#FBBF24" />
-                  </marker>
-                </defs>
+              <!-- Stadium & Field -->
+              <rect x="115" y="78" width="370" height="198" rx="58" fill="#0E171C" stroke="#1E2D35" stroke-width="2"/>
+              <path d="M 190 84 L 410 84 L 395 106 L 205 106 Z" fill="rgba(245,158,11,0.15)" stroke="#F59E0B"/>
+              <text x="300" y="99" text-anchor="middle" fill="#F59E0B" font-size="9" font-weight="bold">مدرج العائلات (بوابة F1)</text>
 
-                <!-- Background -->
-                <rect width="800" height="540" fill="#0f172a" />
-                <rect width="800" height="540" fill="url(#gridPattern)" />
+              <rect x="155" y="114" width="290" height="130" rx="36" fill="#09291E" stroke="#10B981" stroke-width="1.5"/>
+              <rect x="235" y="120" width="130" height="22" rx="5" fill="#F59E0B"/>
+              <text x="300" y="135" text-anchor="middle" fill="#070B0E" font-size="9" font-weight="bold">المنصة الرئيسية • STAGE</text>
 
-                <!-- Campus Perimeter Roads -->
-                <path d="M 40 465 L 760 465" stroke="#334155" stroke-width="26" stroke-linecap="round" />
-                <path d="M 40 465 L 760 465" stroke="#64748b" stroke-width="1.5" stroke-dasharray="10 10" />
-                <text x="400" y="469" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="bold">طريق الحزام الجامعي / Campus Ring Road & Shuttles</text>
+              <!-- Floor Seat Blocks -->
+              <rect id="mb-B" x="192" y="162" width="84" height="48" rx="6" fill="#10B981" fill-opacity="0.22" stroke="#10B981"/>
+              <text x="234" y="190" text-anchor="middle" fill="#F1F5F9" font-size="10" font-weight="bold">مربع B</text>
+              <rect id="mb-D" x="324" y="162" width="84" height="48" rx="6" fill="#10B981" fill-opacity="0.22" stroke="#10B981"/>
+              <text x="366" y="190" text-anchor="middle" fill="#F1F5F9" font-size="10" font-weight="bold">مربع D</text>
 
-                <!-- Exterior Gathering Zones (Bottom) -->
-                <g id="gathering-zones">
-                  <!-- Zone A -->
-                  <rect id="zone-A" x="95" y="405" width="160" height="42" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2" class="cursor-pointer transition" onclick="inspectMapNode('Zone A', 'منطقة تجمع أ - مبنى 54 (كلية الحاسب والهندسة)')" />
-                  <text x="175" y="424" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">منطقة التجمع A</text>
-                  <text x="175" y="438" text-anchor="middle" fill="#94a3b8" font-size="9">مبنى 54 • الحاسب والأنظمة</text>
+              <!-- Gates -->
+              <circle cx="155" cy="96" r="11" fill="#0B1114" stroke="#10B981"/><text x="155" y="100" text-anchor="middle" fill="#10B981" font-size="8">G1</text>
+              <circle cx="215" cy="264" r="11" fill="#0B1114" stroke="#10B981"/><text x="215" y="268" text-anchor="middle" fill="#10B981" font-size="8">G2</text>
+              <circle cx="385" cy="264" r="11" fill="#0B1114" stroke="#10B981"/><text x="385" y="268" text-anchor="middle" fill="#10B981" font-size="8">G4</text>
 
-                  <!-- Zone B -->
-                  <rect id="zone-B" x="320" y="405" width="160" height="42" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2" class="cursor-pointer transition" onclick="inspectMapNode('Zone B', 'منطقة تجمع ب - الصالة الرياضية (هندسة البترول والكيمياء)')" />
-                  <text x="400" y="424" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">منطقة التجمع B</text>
-                  <text x="400" y="438" text-anchor="middle" fill="#94a3b8" font-size="9">الصالة الرياضية • البترول والعلوم</text>
-
-                  <!-- Zone C -->
-                  <rect id="zone-C" x="545" y="405" width="160" height="42" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2" class="cursor-pointer transition" onclick="inspectMapNode('Zone C', 'منطقة تجمع ج - مركز المؤتمرات (الإدارة والتصاميم)')" />
-                  <text x="625" y="424" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">منطقة التجمع C</text>
-                  <text x="625" y="438" text-anchor="middle" fill="#94a3b8" font-size="9">المؤتمرات • الإدارة والتصاميم</text>
-                </g>
-
-                <!-- Post-Ceremony Reunion Plaza (Top Left / Right) -->
-                <g id="reunion-plaza" class="cursor-pointer" onclick="inspectMapNode('Reunion Plaza', 'ساحة اللقاء العائلي الكبرى (نقطة التجمع بعد الحفل)')">
-                  <rect x="35" y="25" width="155" height="68" rx="14" fill="#064e3b" stroke="#10b981" stroke-width="2" stroke-dasharray="4 3" />
-                  <text x="112" y="52" text-anchor="middle" fill="#a7f3d0" font-size="11" font-weight="bold">ساحة اللقاء العائلي</text>
-                  <text x="112" y="68" text-anchor="middle" fill="#6ee7b7" font-size="9.5">Family Reunion Plaza</text>
-                  <text x="112" y="82" text-anchor="middle" fill="#fcd34d" font-size="9">بوابة 1 و 2</text>
-                </g>
-
-                <!-- VIP & Royal Entrance (Top Right) -->
-                <g class="cursor-pointer" onclick="inspectMapNode('Royal Gate', 'المنصة الرئيسية وبوابة كبار الشخصيات')">
-                  <rect x="610" y="25" width="155" height="68" rx="14" fill="#292524" stroke="#C5A059" stroke-width="1.5" />
-                  <text x="687" y="54" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">بوابة كبار الشخصيات</text>
-                  <text x="687" y="70" text-anchor="middle" fill="#d6d3d1" font-size="9.5">VIP & Royal Protocol</text>
-                </g>
-
-                <!-- Main Stadium Outer Bowl -->
-                <rect x="130" y="105" width="540" height="275" rx="95" fill="#1e293b" stroke="#475569" stroke-width="3" />
-
-                <!-- Family Seating Stands (Upper & Side Tiers) -->
-                <g id="family-stands-group">
-                  <!-- North Family Stand -->
-                  <path d="M 225 112 L 575 112 L 555 145 L 245 145 Z" fill="#334155" stroke="#C5A059" stroke-width="1.5" class="cursor-pointer" onclick="inspectMapNode('Family Stand North', 'مدرج العائلات الشمالي (مقاعد مرقمة مقترحة F-N101 إلى F-N450)')" />
-                  <text x="400" y="132" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="bold">مدرج العائلات (شمال) • Family Stand North</text>
-
-                  <!-- West Family Stand -->
-                  <path d="M 142 175 L 178 185 L 178 300 L 142 310 Z" fill="#334155" stroke="#C5A059" stroke-width="1.5" class="cursor-pointer" onclick="inspectMapNode('Family Stand West', 'مدرج العائلات الغربي (مقاعد مرقمة مقترحة F-W101 إلى F-W300)')" />
-                  <text x="160" y="245" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="bold" transform="rotate(-90 160 245)">العائلات (غرب)</text>
-
-                  <!-- East Family Stand -->
-                  <path d="M 658 175 L 622 185 L 622 300 L 658 310 Z" fill="#334155" stroke="#C5A059" stroke-width="1.5" class="cursor-pointer" onclick="inspectMapNode('Family Stand East', 'مدرج العائلات الشرقي (مقاعد مرقمة مقترحة F-E101 إلى F-E300)')" />
-                  <text x="640" y="245" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="bold" transform="rotate(90 640 245)">العائلات (شرق)</text>
-                </g>
-
-                <!-- Proposed Numbered Family Seating Highlight Layer -->
-                <g id="family-numbered-overlay">
-                  <rect x="260" y="116" width="80" height="24" rx="4" fill="#C5A059" fill-opacity="0.35" stroke="#FBBF24" stroke-width="1" />
-                  <text x="300" y="131" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="bold">Sec F-A (1-120)</text>
-                  <rect x="460" y="116" width="80" height="24" rx="4" fill="#C5A059" fill-opacity="0.35" stroke="#FBBF24" stroke-width="1" />
-                  <text x="500" y="131" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="bold">Sec F-B (121-240)</text>
-                </g>
-
-                <!-- Inner Stadium Turf / Ceremonial Floor -->
-                <rect x="190" y="155" width="420" height="175" rx="55" fill="#065f46" stroke="#10b981" stroke-width="2" />
-
-                <!-- Main Ceremonial Stage / Podium (Top Center of Pitch) -->
-                <g class="cursor-pointer" onclick="inspectMapNode('Main Stage', 'المنصة الرئيسية للتكريم واستلام وثائق التخرج')">
-                  <rect x="315" y="162" width="170" height="32" rx="8" fill="#C5A059" stroke="#fef3c7" stroke-width="2" />
-                  <text x="400" y="182" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="800">المنصة الرئيسية • MAIN STAGE</text>
-                </g>
-
-                <!-- Graduate Floor Seating Blocks (Color-coded by College) -->
-                <g id="floor-blocks">
-                  <!-- Block G1 (Computing & Engineering) -->
-                  <rect id="block-G1" x="235" y="212" width="95" height="68" rx="8" fill="#047857" stroke="#6ee7b7" stroke-width="1.5" class="cursor-pointer" onclick="inspectMapNode('Block G1', 'مربع جلوس الخريجين G1 - كلية الحاسب والهندسة')" />
-                  <text x="282" y="242" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">مربع G1</text>
-                  <text x="282" y="257" text-anchor="middle" fill="#a7f3d0" font-size="9">الحاسب والهندسة</text>
-
-                  <!-- Block G2 (Petroleum & Sciences) -->
-                  <rect id="block-G2" x="352" y="212" width="95" height="68" rx="8" fill="#047857" stroke="#6ee7b7" stroke-width="1.5" class="cursor-pointer" onclick="inspectMapNode('Block G2', 'مربع جلوس الخريجين G2 - هندسة البترول والعلوم')" />
-                  <text x="400" y="242" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">مربع G2</text>
-                  <text x="400" y="257" text-anchor="middle" fill="#a7f3d0" font-size="9">البترول والعلوم</text>
-
-                  <!-- Block G3 (Business & Design) -->
-                  <rect id="block-G3" x="470" y="212" width="95" height="68" rx="8" fill="#047857" stroke="#6ee7b7" stroke-width="1.5" class="cursor-pointer" onclick="inspectMapNode('Block G3', 'مربع جلوس الخريجين G3 - الإدارة والتصاميم')" />
-                  <text x="517" y="242" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">مربع G3</text>
-                  <text x="517" y="257" text-anchor="middle" fill="#a7f3d0" font-size="9">الإدارة والتصاميم</text>
-                </g>
-
-                <!-- Stadium Gates (1 to 5) -->
-                <g id="stadium-gates" font-size="10" font-weight="bold">
-                  <!-- Gate 1 (Reunion Exit West) -->
-                  <g id="gate-1" class="cursor-pointer" onclick="inspectMapNode('Gate 1', 'بوابة 1 - مخرج الخريجين نحو ساحة اللقاء العائلي')">
-                    <circle cx="195" cy="128" r="14" fill="#0f172a" stroke="#10b981" stroke-width="2.5" />
-                    <text x="195" y="132" text-anchor="middle" fill="#10b981">G1</text>
-                  </g>
-                  <!-- Gate 2 (Family North-West) -->
-                  <g id="gate-2" class="cursor-pointer" onclick="inspectMapNode('Gate 2', 'بوابة 2 - دخول العائلات (المدرج الشمالي والغربي)')">
-                    <circle cx="142" cy="242" r="14" fill="#0f172a" stroke="#C5A059" stroke-width="2.5" />
-                    <text x="142" y="246" text-anchor="middle" fill="#fde68a">G2</text>
-                  </g>
-                  <!-- Gate 3 (Graduate Entry West) -->
-                  <g id="gate-3" class="cursor-pointer" onclick="inspectMapNode('Gate 3', 'بوابة 3 - دخول مسيرة الخريجين (المسار الغربي)')">
-                    <circle cx="245" cy="362" r="15" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
-                    <text x="245" y="366" text-anchor="middle" fill="#7dd3fc">G3</text>
-                  </g>
-                  <!-- Gate 4 (Graduate Entry Center) -->
-                  <g id="gate-4" class="cursor-pointer" onclick="inspectMapNode('Gate 4', 'بوابة 4 - دخول مسيرة الخريجين (المسار الأوسط)')">
-                    <circle cx="400" cy="368" r="15" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
-                    <text x="400" y="372" text-anchor="middle" fill="#7dd3fc">G4</text>
-                  </g>
-                  <!-- Gate 5 (Graduate Entry East) -->
-                  <g id="gate-5" class="cursor-pointer" onclick="inspectMapNode('Gate 5', 'بوابة 5 - دخول مسيرة الخريجين (المسار الشرقي)')">
-                    <circle cx="555" cy="362" r="15" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
-                    <text x="555" y="366" text-anchor="middle" fill="#7dd3fc">G5</text>
-                  </g>
-                  <!-- Gate 6 (Family East) -->
-                  <g id="gate-6" class="cursor-pointer" onclick="inspectMapNode('Gate 6', 'بوابة 6 - دخول العائلات (المدرج الشرقي)')">
-                    <circle cx="658" cy="242" r="14" fill="#0f172a" stroke="#C5A059" stroke-width="2.5" />
-                    <text x="658" y="246" text-anchor="middle" fill="#fde68a">G6</text>
-                  </g>
-                </g>
-
-                <!-- Dynamic Animated Route Path Layer -->
-                <path id="dynamic-route-path" d="" fill="none" stroke="#FBBF24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="animate-route" marker-end="url(#routeArrow)" filter="url(#glow)" />
-
-                <!-- Dynamic Active Position Marker -->
-                <g id="active-pin-group" transform="translate(175, 425)">
-                  <circle r="14" fill="#FBBF24" class="pulse-ring" />
-                  <circle r="7" fill="#FBBF24" stroke="#0f172a" stroke-width="2" />
-                </g>
-              </svg>
-
-              <!-- Map Interactive Node Toast Banner -->
-              <div id="map-inspector-bar" class="bg-slate-800/95 backdrop-blur px-4 py-2.5 border-t border-slate-700 flex items-center justify-between text-xs text-slate-200">
-                <div class="flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-                  <span id="map-inspector-text" class="font-medium">الموقع الحالي: منطقة التجمع A (مبنى 54)</span>
-                </div>
-                <div class="flex items-center gap-3 text-[11px] text-slate-400">
-                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> بوابات الخريجين</span>
-                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-300 inline-block"></span> بوابات العائلات</span>
-                </div>
-              </div>
-            </div>
+              <!-- Route & Pin -->
+              <path id="svg-path" d="" fill="none" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round" class="dash-anim"/>
+              <circle id="svg-pin" cx="147" cy="314" r="7" fill="#F59E0B" stroke="#070B0E" stroke-width="2"/>
+            </svg>
           </div>
-
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- VIEW 2: FAMILY INVITATION & LOGISTICS FLOW                            -->
-    <!-- ===================================================================== -->
-    <section id="view-family" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- Digital Family Invitation Pass -->
-        <div class="lg:col-span-5">
-          <div class="bg-white rounded-3xl shadow-md border border-slate-200 overflow-hidden">
-            <!-- Pass Header -->
-            <div class="bg-gradient-to-br from-kfupm-dark via-kfupm-green to-emerald-800 p-6 text-white relative">
-              <div class="flex items-center justify-between">
-                <span class="px-3 py-1 rounded-full bg-kfupm-gold/25 border border-kfupm-gold/50 text-kfupm-gold text-xs font-bold">
-                  بطاقة دعوة عائلية رقمية
-                </span>
-                <i class="ph-fill ph-seal-check text-2xl text-kfupm-gold"></i>
-              </div>
-              <h2 class="text-xl font-extrabold mt-4" id="fam-grad-name">عائلة الخريج: عبدالله بن محمد العتيبي</h2>
-              <p class="text-xs text-emerald-100 mt-1" id="fam-grad-major">بكالوريوس علوم الحاسب الآلي • الدفعة 56</p>
-            </div>
-
-            <!-- Pass Details Body -->
-            <div class="p-6 space-y-5">
-              <!-- Proposed Numbered Seating Notice -->
-              <div class="p-3.5 rounded-2xl bg-kfupm-goldLight border border-kfupm-gold/50 flex items-start gap-3">
-                <i class="ph-fill ph-armchair text-2xl text-amber-700 shrink-0 mt-0.5"></i>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-extrabold text-amber-900">مقترح المقاعد المرقمة للعائلات</span>
-                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-900 font-bold">Proposal</span>
-                  </div>
-                  <p class="text-xs text-amber-800 mt-1 leading-relaxed">
-                    لضمان راحة الضيوف ومنع التزاحم، تم تخصيص مقاعد مرقمة مرتبطة برقم الخريج لتسهيل الرؤية المباشرة أثناء التكريم.
-                  </p>
-                </div>
-              </div>
-
-              <!-- Key Logistics Grid -->
-              <div class="grid grid-cols-2 gap-3 text-sm">
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span class="text-[11px] text-slate-500 block">موقف السيارات المخصص</span>
-                  <span id="fam-parking" class="font-extrabold text-kfupm-dark text-base">موقف P2 (الشمالي)</span>
-                </div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span class="text-[11px] text-slate-500 block">مسار الحافلة الترددية</span>
-                  <span id="fam-shuttle" class="font-extrabold text-kfupm-dark text-base">الخط الأخضر (B2)</span>
-                </div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span class="text-[11px] text-slate-500 block">بوابة دخول الاستاد</span>
-                  <span id="fam-gate" class="font-extrabold text-amber-700 text-base">بوابة 2 (المدرج الشمالي)</span>
-                </div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span class="text-[11px] text-slate-500 block">المقاعد المقترحة (3 ضيوف)</span>
-                  <span id="fam-seats" class="font-extrabold text-kfupm-green text-base">Sec F-A • صف 4 • 12-14</span>
-                </div>
-              </div>
-
-              <!-- Simulated QR Verification Box -->
-              <div class="pt-4 border-t border-dashed border-slate-300 flex items-center justify-between gap-4">
-                <div class="space-y-1">
-                  <span class="text-xs font-bold text-slate-800 block">رمز الدخول السريع (QR Pass)</span>
-                  <span class="text-[11px] text-slate-500 block">يُمسح عند بوابة المواقف وبوابة الاستاد</span>
-                  <span class="inline-block text-[11px] font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-700">KFUPM-56-FAM-2026</span>
-                </div>
-                <!-- Clean SVG QR Pattern -->
-                <div class="w-20 h-20 p-2 bg-white border-2 border-slate-800 rounded-xl shrink-0 flex items-center justify-center">
-                  <svg viewBox="0 0 100 100" class="w-full h-full fill-slate-900">
-                    <rect x="5" y="5" width="28" height="28" rx="3" fill="none" stroke="#0f172a" stroke-width="6"/>
-                    <rect x="13" y="13" width="12" height="12"/>
-                    <rect x="67" y="5" width="28" height="28" rx="3" fill="none" stroke="#0f172a" stroke-width="6"/>
-                    <rect x="75" y="13" width="12" height="12"/>
-                    <rect x="5" y="67" width="28" height="28" rx="3" fill="none" stroke="#0f172a" stroke-width="6"/>
-                    <rect x="13" y="75" width="12" height="12"/>
-                    <rect x="42" y="10" width="14" height="14"/>
-                    <rect x="42" y="35" width="16" height="16"/>
-                    <rect x="12" y="44" width="18" height="12"/>
-                    <rect x="68" y="44" width="22" height="12"/>
-                    <rect x="44" y="68" width="14" height="24"/>
-                    <rect x="68" y="68" width="24" height="10"/>
-                    <rect x="78" y="82" width="14" height="12"/>
-                  </svg>
-                </div>
-              </div>
-            </div>
+    <!-- PANEL 2: FAMILY INVITATION & PROPOSED SEATING -->
+    <section id="p-fam" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <span class="tag tag-am">بطاقة دعوة عائلية</span>
+          <h2 id="fam-title" style="font-size:17px; margin:8px 0 4px;">عائلة الخريج: أحمد الغامدي</h2>
+          <p style="font-size:12px; color:var(--muted);">مسار الوصول والمواقف والحافلات الترددية للاستاد</p>
+          <div class="info-grid">
+            <div class="info-cell"><small>موقف السيارات</small><strong id="fam-park">موقف P3 الشمالي</strong></div>
+            <div class="info-cell"><small>الحافلة الترددية</small><strong id="fam-bus">المسار الأخضر S1</strong></div>
+            <div class="info-cell"><small>بوابة الدخول</small><strong id="fam-gate">بوابة العائلات F1</strong></div>
+            <div class="info-cell"><small>المقاعد المقترحة</small><strong>صف R2 • مقاعد 3–5</strong></div>
           </div>
-        </div>
-
-        <!-- Family Step-by-Step Arrival & Stadium Guidance -->
-        <div class="lg:col-span-7 space-y-5">
-          <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
-            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2 mb-4">
-              <i class="ph-fill ph-compass text-kfupm-green text-2xl"></i>
-              <span>دليل وصول العائلة من البوابة الخارجية حتى المقعد</span>
-            </h3>
-
-            <div class="space-y-4">
-              <!-- Step 1 -->
-              <div class="flex gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-                <div class="w-10 h-10 rounded-full bg-kfupm-green text-white font-bold flex items-center justify-center shrink-0">1</div>
-                <div>
-                  <h4 class="font-bold text-slate-900 text-sm">الوصول إلى مواقف الضيوف (الساعة 3:30 عصراً)</h4>
-                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                    التوجه عبر البوابة الرئيسية للجامعة (طريق الظهران) واتباع اللوحات الإرشادية الخضراء نحو <strong id="fam-step-parking">موقف P2</strong>.
-                  </p>
-                </div>
-              </div>
-
-              <!-- Step 2 -->
-              <div class="flex gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-                <div class="w-10 h-10 rounded-full bg-kfupm-green text-white font-bold flex items-center justify-center shrink-0">2</div>
-                <div>
-                  <h4 class="font-bold text-slate-900 text-sm">الانتقال بالحافلات الترددية المخصصة للعائلات</h4>
-                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                    تتوفر حافلات مكيفة كل 4 دقائق تنقل الضيوف مباشرة من محطة المواقف إلى بوابات الاستاد الشمالية والغربية دون الحاجة للمشي لمسافات طويلة.
-                  </p>
-                </div>
-              </div>
-
-              <!-- Step 3 -->
-              <div class="flex gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-                <div class="w-10 h-10 rounded-full bg-kfupm-gold text-kfupm-dark font-bold flex items-center justify-center shrink-0">3</div>
-                <div>
-                  <h4 class="font-bold text-slate-900 text-sm">الدخول من البوابة المخصصة والجلوس في المقاعد المرقمة</h4>
-                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                    إبراز بطاقة الدعوة الرقمية عند <strong id="fam-step-gate">بوابة 2</strong> والتوجه إلى القسم المخصص لضمان أفضل زاوية تصوير لحظة مرور الخريج على المنصة.
-                  </p>
-                </div>
-              </div>
-
-              <!-- Step 4 -->
-              <div class="flex gap-4 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-                <div class="w-10 h-10 rounded-full bg-emerald-700 text-white font-bold flex items-center justify-center shrink-0">4</div>
-                <div>
-                  <h4 class="font-bold text-emerald-950 text-sm">التوجه إلى ساحة اللقاء العائلي وتفعيل الرادار</h4>
-                  <p class="text-xs text-emerald-800 mt-1 leading-relaxed">
-                    فور انتهاء الحفل، يُرجى الخروج من نفس البوابة نحو <strong>ساحة اللقاء العائلي</strong> واستخدام تبويب "رادار اللقاء" للعثور على الخريج بسهولة.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Action CTA to Radar -->
-            <div class="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <span class="text-xs text-slate-500">هل انتهى الحفل وتبحث عن خريجك الآن؟</span>
-              <button onclick="switchTab('radar')" class="px-4 py-2.5 rounded-xl bg-kfupm-dark hover:bg-kfupm-green text-white text-xs font-bold flex items-center gap-2 shadow transition">
-                <i class="ph-fill ph-radar text-kfupm-gold text-base"></i>
-                <span>فتح رادار اللقاء بعد الحفل (V3)</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- VIEW 3: SIMULATED V3 POST-CEREMONY REUNION RADAR                      -->
-    <!-- ===================================================================== -->
-    <section id="view-radar" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-lg font-extrabold text-slate-900">رادار اللقاء العائلي الذكي (V3 Simulation)</h2>
-            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold border border-amber-300">محاكاة تفاعلية</span>
-          </div>
-          <p class="text-xs text-slate-500 mt-1">
-            ميزة اختيارية (Opt-in) تساعد الخريج وعائلته على تحديد الاتجاه والمسافة التقريبية في الساحات الخارجية بعد الحفل دون الحاجة لمكالمات متكررة.
+          <p style="font-size:12px; color:var(--muted); background:var(--surface-2); padding:10px; border-radius:8px;">
+            تتحرك الحافلات من موقف P3 إلى بوابة F1 كل 5 دقائق. يُرجى إبراز رمز الدعوة عند البوابة.
           </p>
         </div>
 
-        <!-- Opt-in Privacy Toggle -->
-        <div class="flex items-center gap-3 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
-          <span class="text-xs font-bold text-slate-700">مشاركة الموقع المؤقتة:</span>
-          <button id="radar-optin-btn" onclick="toggleRadarOptIn()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 transition">
-            <i class="ph-fill ph-broadcast"></i>
-            <span id="radar-optin-label">مُفعّل (نشط)</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        <!-- Radar Visual Canvas -->
-        <div class="lg:col-span-6 bg-slate-900 rounded-3xl p-6 text-white shadow-lg border border-slate-700 flex flex-col items-center">
-          <div class="w-full flex items-center justify-between text-xs text-slate-400 mb-4">
-            <span class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-              نطاق ساحة اللقاء العائلي (150m)
-            </span>
-            <span id="radar-bearing-text" class="font-mono text-amber-300 font-bold">NE 42° • 68m</span>
+        <div class="card">
+          <div class="flex-between">
+            <strong style="font-size:14px;">مقترح المقاعد المرقمة للعائلات</strong>
+            <span class="tag tag-am">Proposal</span>
           </div>
-
-          <!-- Radar SVG -->
-          <div class="relative w-full max-w-[340px] aspect-square">
-            <svg id="radar-svg" viewBox="0 0 300 300" class="w-full h-full">
-              <defs>
-                <radialGradient id="radarGlow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#10b981" stop-opacity="0.25" />
-                  <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-
-              <!-- Background Circle -->
-              <circle cx="150" cy="150" r="140" fill="url(#radarGlow)" stroke="#1e293b" stroke-width="2" />
-              <!-- Concentric Range Rings -->
-              <circle cx="150" cy="150" r="105" fill="none" stroke="#334155" stroke-width="1" stroke-dasharray="4 4" />
-              <circle cx="150" cy="150" r="70" fill="none" stroke="#334155" stroke-width="1" stroke-dasharray="4 4" />
-              <circle cx="150" cy="150" r="35" fill="none" stroke="#334155" stroke-width="1" />
-
-              <!-- Crosshairs -->
-              <line x1="150" y1="10" x2="150" y2="290" stroke="#1e293b" stroke-width="1.5" />
-              <line x1="10" y1="150" x2="290" y2="150" stroke="#1e293b" stroke-width="1.5" />
-
-              <!-- Cardinal Labels -->
-              <text x="150" y="22" text-anchor="middle" fill="#64748b" font-size="10" font-weight="bold">N (الاستاد)</text>
-              <text x="150" y="286" text-anchor="middle" fill="#64748b" font-size="10" font-weight="bold">S (المواقف)</text>
-              <text x="280" y="154" text-anchor="middle" fill="#64748b" font-size="10" font-weight="bold">E</text>
-              <text x="20" y="154" text-anchor="middle" fill="#64748b" font-size="10" font-weight="bold">W</text>
-
-              <!-- Sweeping Radar Beam -->
-              <g id="radar-sweep-group" class="radar-sweep">
-                <path d="M 150 150 L 150 10 A 140 140 0 0 1 248 51 Z" fill="rgba(16, 185, 129, 0.18)" />
-                <line x1="150" y1="150" x2="150" y2="10" stroke="#10b981" stroke-width="2" />
-              </g>
-
-              <!-- Family Center Pin (You) -->
-              <circle cx="150" cy="150" r="8" fill="#38bdf8" stroke="#ffffff" stroke-width="2" />
-              <text x="150" y="170" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="bold">موقع العائلة</text>
-
-              <!-- Graduate Moving Target Pin -->
-              <g id="radar-grad-pin" transform="translate(205, 95)" class="transition-all duration-700">
-                <circle r="16" fill="#FBBF24" class="pulse-ring" />
-                <circle r="8" fill="#FBBF24" stroke="#0f172a" stroke-width="2" />
-                <rect x="-32" y="-28" width="64" height="16" rx="4" fill="#0f172a" stroke="#FBBF24" stroke-width="1" />
-                <text x="0" y="-17" text-anchor="middle" fill="#fde68a" font-size="9" font-weight="bold">الخريج</text>
-              </g>
-            </svg>
+          <div style="text-align:center; font-size:11px; color:var(--amber); background:var(--amber-dim); padding:6px; border-radius:6px; margin-top:10px;">
+            ▲ اتجاه المنصة الرئيسية (STAGE) ▲
           </div>
-
-          <!-- Radar Simulation Controls -->
-          <div class="w-full mt-4 pt-4 border-t border-slate-800 flex flex-wrap items-center justify-center gap-2.5">
-            <button onclick="simulateRadarStep()" id="btn-sim-move" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow transition">
-              <i class="ph-fill ph-person-simple-walk text-base"></i>
-              <span>محاكاة اقتراب الخريج</span>
-            </button>
-            <button onclick="resetRadarSim()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-600 transition">
-              إعادة الضبط
-            </button>
+          <div class="seat-grid" id="seat-grid"></div>
+          <div id="seat-msg" style="margin-top:10px; font-size:12px; color:var(--emerald); font-weight:700;">
+            المقعد المحدد: R2-04 (مخصص لعائلة الخريج)
           </div>
         </div>
-
-        <!-- Telemetry & Quick Status Updates -->
-        <div class="lg:col-span-6 space-y-4">
-          <!-- Live Distance & Direction Card -->
-          <div id="radar-status-card" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-bold text-slate-500">حالة الاتصال المباشر</span>
-              <span id="radar-live-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                إشارة قوية • تحديث فوري
-              </span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4 my-4">
-              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-                <span class="text-xs text-slate-500 block">المسافة المتبقية</span>
-                <span id="radar-distance-val" class="text-3xl font-extrabold text-kfupm-green mt-1 block">68 م</span>
-              </div>
-              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-                <span class="text-xs text-slate-500 block">الاتجاه والمعلم الأقرب</span>
-                <span id="radar-landmark-val" class="text-base font-extrabold text-slate-800 mt-2 block">قرب بوابة 1 • النافورة</span>
-              </div>
-            </div>
-
-            <!-- Graduate Quick Status Message -->
-            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-3">
-              <i class="ph-fill ph-chat-circle-dots text-2xl text-amber-600 shrink-0"></i>
-              <div>
-                <span class="text-[11px] font-bold text-amber-800 block">آخر تحديث من الخريج:</span>
-                <p id="radar-grad-msg" class="text-xs font-semibold text-slate-800 mt-0.5">
-                  "خرجت الآن من بوابة 1 ومتجه نحو ساحة اللقاء العائلي"
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Preset Quick Status Broadcast Buttons -->
-          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-            <h4 class="text-sm font-bold text-slate-800 mb-3">إرسال حالة سريعة للطرف الآخر (محاكاة):</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button onclick="setRadarMessage('خرجت الآن من بوابة 1 ومتجه نحو ساحة اللقاء العائلي')" class="text-start p-2.5 rounded-xl border border-slate-200 hover:border-kfupm-green hover:bg-kfupm-light/50 text-xs font-semibold text-slate-700 transition">
-                🚶‍♂️ خرجت الآن من بوابة 1
-              </button>
-              <button onclick="setRadarMessage('ننتظركم بجانب اللوحة التذكارية الرئيسية في الساحة')" class="text-start p-2.5 rounded-xl border border-slate-200 hover:border-kfupm-green hover:bg-kfupm-light/50 text-xs font-semibold text-slate-700 transition">
-                📸 ننتظركم عند اللوحة التذكارية
-              </button>
-              <button onclick="setRadarMessage('نتجه الآن إلى محطة الحافلات للعودة إلى موقف P2')" class="text-start p-2.5 rounded-xl border border-slate-200 hover:border-kfupm-green hover:bg-kfupm-light/50 text-xs font-semibold text-slate-700 transition">
-                🚌 متجهون لمحطة الحافلات
-              </button>
-              <button onclick="setRadarMessage('تم اللقاء بنجاح! ألف مبروك التخرج 🎓')" class="text-start p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100 text-xs font-bold text-emerald-900 transition">
-                🎉 تم اللقاء بنجاح!
-              </button>
-            </div>
-          </div>
-        </div>
-
       </div>
     </section>
 
+    <!-- PANEL 3: REUNION RADAR (V3 SIMULATION) -->
+    <section id="p-rad" class="panel">
+      <div class="card" style="max-width:520px; margin:0 auto; text-align:center;">
+        <div class="flex-between">
+          <strong style="font-size:15px;">رادار اللقاء العائلي بعد الحفل</strong>
+          <span class="tag tag-am">محاكاة V3</span>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin:6px 0 12px;">
+          مشاركة موقع اختيارية (Opt-in) لتسهيل التقاء العائلة بالخريج في الساحة الخارجية
+        </p>
+        <button class="btn btn-em" id="rad-toggle" onclick="toggleRadar()">المشاركة مُفعّلة (Opt-in)</button>
+
+        <div class="radar-scope">
+          <div class="ring" style="width:155px; height:155px;"></div>
+          <div class="ring" style="width:85px; height:85px;"></div>
+          <div class="dot-fam" title="Family"></div>
+          <div class="dot-grad" id="rad-dot" style="top:38px; right:46px;" title="Graduate"></div>
+        </div>
+
+        <div class="info-grid" style="max-width:320px; margin:0 auto 12px;">
+          <div class="info-cell"><small>المسافة</small><strong id="rad-dist">45 متر</strong></div>
+          <div class="info-cell"><small>الاتجاه</small><strong id="rad-dir">شمال شرق</strong></div>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:center;">
+          <button class="btn btn-em" onclick="moveRadar(1)">محاكاة الاقتراب</button>
+          <button class="btn" onclick="moveRadar(0)">إعادة الضبط</button>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>KFUPath • نموذج تجريبي لتجربة الخريجين والعائلات في جامعة الملك فهد للبترول والمعادن</span>
-      <span>مبني على الدليل الفني المعتمد ومصدر البيانات JSON</span>
-    </div>
-  </footer>
-
-  <!-- ===================================================================== -->
-  <!-- TECHNICAL GUIDE & JSON SOURCE OF TRUTH MODAL                          -->
-  <!-- ===================================================================== -->
-  <div id="json-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-5 py-4 bg-kfupm-dark text-white flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i class="ph-fill ph-brackets-curly text-kfupm-gold text-xl"></i>
-          <h3 class="font-bold text-base">الدليل الفني ومصدر البيانات المعتمد (JSON Source of Truth)</h3>
+  <!-- JSON MODAL -->
+  <div class="modal" id="json-modal" onclick="if(event.target===this) toggleModal(false)">
+    <div class="modal-box">
+      <div class="flex-between" style="padding:12px 16px; border-bottom:1px solid var(--border);">
+        <strong style="font-size:13px;">KFUPath JSON Source of Truth</strong>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-em" id="btn-copy" onclick="copyJson()">نسخ</button>
+          <button class="btn" onclick="toggleModal(false)">إغلاق</button>
         </div>
-        <button onclick="toggleJsonModal(false)" class="p-1.5 rounded-lg hover:bg-white/15 text-white">
-          <i class="ph ph-x text-lg"></i>
-        </button>
       </div>
-      <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
-        <span>يعرض هذا الملف البنية البرمجية للخطوات الـ 11 وتوزيع الخريجين والعائلات</span>
-        <button onclick="copyJsonSource()" id="btn-copy-json" class="px-3 py-1.5 rounded-lg bg-kfupm-green text-white font-bold hover:bg-kfupm-dark transition">
-          نسخ JSON
-        </button>
-      </div>
-      <div class="p-4 overflow-auto bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed" dir="ltr">
-        <pre id="json-code-viewer"></pre>
-      </div>
+      <pre id="json-pre"></pre>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- APPLICATION LOGIC & STRUCTURED JSON SOURCE OF TRUTH                   -->
-  <!-- ===================================================================== -->
   <script>
-    // 1. SOURCE OF TRUTH: Structured JSON Data for KFUPM Graduation Journey
-    const KFUPATH_DATA = {
-      meta: {
-        system: "KFUPath",
-        version: "3.0-demo",
-        institution: "King Fahd University of Petroleum & Minerals (KFUPM)",
-        ceremonyBatch: 56,
-        features: {
-          official11StepJourney: true,
-          interactive2DStadiumMap: true,
-          proposedNumberedFamilySeating: "PROPOSAL_V3",
-          postCeremonyReunionRadar: "SIMULATED_V3"
-        }
-      },
+    // =====================================================================
+    // COMPACT SOURCE OF TRUTH JSON & DATA-DRIVEN UI
+    // =====================================================================
+    const APP_DATA = {
       graduates: [
         {
-          id: "202145890",
-          nameAr: "عبدالله بن محمد العتيبي",
-          nameEn: "Abdullah M. Al-Otaibi",
-          majorAr: "علوم الحاسب الآلي",
-          majorEn: "Computer Science",
-          collegeCode: "ICS",
-          gatheringZone: "Zone A",
-          gatheringNameAr: "منطقة التجمع A (مبنى 54)",
-          gatheringNameEn: "Gathering Zone A (Bldg 54)",
-          entryGate: "Gate 3",
-          stadiumBlock: "G1",
-          seatCode: "G1 - Row 3 - Seat 14",
-          wave: "الموجة الأولى (Wave 1)",
-          family: {
-            parking: "موقف P2 (الشمالي)",
-            shuttle: "الخط الأخضر (B2)",
-            gate: "بوابة 2 (المدرج الشمالي)",
-            proposedSeats: "Sec F-A • صف 4 • مقاعد 12-14"
-          },
-          coords: {
-            gathering: [175, 425],
-            gate: [245, 362],
-            seat: [282, 245],
-            stage: [400, 178],
-            exitGate: [195, 128],
-            reunion: [112, 60]
-          }
+          id: "G-101", nameAr: "أحمد بن سعيد الغامدي", nameEn: "Ahmed S. Al-Ghamdi",
+          zoneAr: "منطقة التجمع A", zoneEn: "Gathering Zone A", gate: "Gate 2", block: "Block B",
+          park: "موقف P3 الشمالي", bus: "المسار الأخضر S1", fGate: "بوابة العائلات F1",
+          pts: { g: [147, 314], gt: [215, 264], s: [234, 186], st: [300, 131], ex: [98, 41] }
         },
         {
-          id: "202130912",
-          nameAr: "فيصل بن خالد القحطاني",
-          nameEn: "Faisal K. Al-Qahtani",
-          majorAr: "هندسة البترول",
-          majorEn: "Petroleum Engineering",
-          collegeCode: "CPG",
-          gatheringZone: "Zone B",
-          gatheringNameAr: "منطقة التجمع B (الصالة الرياضية)",
-          gatheringNameEn: "Gathering Zone B (Sports Complex)",
-          entryGate: "Gate 4",
-          stadiumBlock: "G2",
-          seatCode: "G2 - Row 2 - Seat 08",
-          wave: "الموجة الثانية (Wave 2)",
-          family: {
-            parking: "موقف P1 (المركزي)",
-            shuttle: "الخط الذهبي (B1)",
-            gate: "بوابة 2 (المدرج الشمالي)",
-            proposedSeats: "Sec F-B • صف 3 • مقاعد 05-07"
-          },
-          coords: {
-            gathering: [400, 425],
-            gate: [400, 368],
-            seat: [400, 245],
-            stage: [400, 178],
-            exitGate: [195, 128],
-            reunion: [112, 60]
-          }
-        },
-        {
-          id: "202167204",
-          nameAr: "سلمان بن عبدالعزيز الغامدي",
-          nameEn: "Salman A. Al-Ghamdi",
-          majorAr: "الإدارة والمالية",
-          majorEn: "Management & Finance",
-          collegeCode: "KBS",
-          gatheringZone: "Zone C",
-          gatheringNameAr: "منطقة التجمع C (مركز المؤتمرات)",
-          gatheringNameEn: "Gathering Zone C (Conference Center)",
-          entryGate: "Gate 5",
-          stadiumBlock: "G3",
-          seatCode: "G3 - Row 5 - Seat 21",
-          wave: "الموجة الثالثة (Wave 3)",
-          family: {
-            parking: "موقف P3 (الشرقي)",
-            shuttle: "الخط الأزرق (B3)",
-            gate: "بوابة 6 (المدرج الشرقي)",
-            proposedSeats: "Sec F-E • صف 2 • مقاعد 18-20"
-          },
-          coords: {
-            gathering: [625, 425],
-            gate: [555, 362],
-            seat: [517, 245],
-            stage: [400, 178],
-            exitGate: [195, 128],
-            reunion: [112, 60]
-          }
+          id: "G-204", nameAr: "فيصل بن خالد القحطاني", nameEn: "Faisal K. Al-Qahtani",
+          zoneAr: "منطقة التجمع B", zoneEn: "Gathering Zone B", gate: "Gate 4", block: "Block D",
+          park: "موقف P3 الشمالي", bus: "المسار الأخضر S1", fGate: "بوابة العائلات F1",
+          pts: { g: [452, 314], gt: [385, 264], s: [366, 186], st: [300, 131], ex: [98, 41] }
         }
       ],
       steps: [
-        {
-          step: 1,
-          phaseAr: "ما قبل الوصول",
-          phaseEn: "Pre-Arrival",
-          titleAr: "استلام البشت والتحقق من بطاقة الخريج",
-          titleEn: "Gown & Graduate Credential Check",
-          descAr: "التأكد من مطابقة الزي الأكاديمي (البشت والوشاح) وتفعيل البطاقة الذكية قبل التوجه للحرم الجامعي.",
-          descEn: "Verify academic regalia (Bisht & stole) and activate digital graduate badge prior to campus arrival.",
-          time: "03:00 PM",
-          routeMode: "gathering"
-        },
-        {
-          step: 2,
-          phaseAr: "الوصول للحرم",
-          phaseEn: "Campus Arrival",
-          titleAr: "الدخول من بوابات الجامعة والتوجه لمواقف الخريجين",
-          titleEn: "Campus Gate Entry & Graduate Parking",
-          descAr: "الدخول عبر البوابة المخصصة للخريجين وإيقاف المركبة في المواقف المحددة حسب الكلية.",
-          descEn: "Enter through designated graduate campus gates and park in assigned college lots.",
-          time: "03:30 PM",
-          routeMode: "gathering"
-        },
-        {
-          step: 3,
-          phaseAr: "النقل الترددي",
-          phaseEn: "Shuttle Transit",
-          titleAr: "الانتقال بالحافلات الترددية إلى مباني التجمع",
-          titleEn: "Shuttle Bus to Gathering Hall",
-          descAr: "استقلال الحافلة الترددية المباشرة إلى منطقة التجمع الخاصة بكليتك دون الحاجة للمشي.",
-          descEn: "Board the direct campus shuttle bus to your assigned college gathering hall.",
-          time: "03:50 PM",
-          routeMode: "gathering"
-        },
-        {
-          step: 4,
-          phaseAr: "التجمع والفرز",
-          phaseEn: "Assembly Point",
-          titleAr: "الوصول إلى نقطة التجمع وتسجيل الحضور",
-          titleEn: "College Assembly Point Check-in",
-          descAr: "مسح الباركود عند مشرف الكلية والانضمام إلى صفوف الخريجين في منطقة التجمع المخصصة.",
-          descEn: "Scan QR code with college marshal and join your assigned college assembly zone.",
-          time: "04:15 PM",
-          routeMode: "gathering"
-        },
-        {
-          step: 5,
-          phaseAr: "الاصطفاف للمسيرة",
-          phaseEn: "Procession Lineup",
-          titleAr: "الاصطفاف حسب الترتيب الأبجدي والموجة",
-          titleEn: "Procession Lineup by Wave",
-          descAr: "التحرك من منطقة التجمع نحو بوابة دخول الاستاد المخصصة لموجتك استعداداً لبدء المسيرة.",
-          descEn: "Form procession lines and advance toward your assigned stadium entry gate.",
-          time: "04:45 PM",
-          routeMode: "toGate"
-        },
-        {
-          step: 6,
-          phaseAr: "دخول الاستاد",
-          phaseEn: "Stadium Entry",
-          titleAr: "الدخول عبر بوابة الاستاد المخصصة",
-          titleEn: "Assigned Stadium Gate Entry",
-          descAr: "اجتياز بوابة الدخول والمرور عبر الممر الشرفي نحو أرضية الاستاد الرياضي.",
-          descEn: "Pass through your designated stadium gate onto the ceremonial field.",
-          time: "05:05 PM",
-          routeMode: "toSeat"
-        },
-        {
-          step: 7,
-          phaseAr: "الجلوس في الميدان",
-          phaseEn: "Floor Seating",
-          titleAr: "الوصول إلى مربع ومقعد الخريج المرقم",
-          titleEn: "Marching to Assigned Floor Seat",
-          descAr: "الجلوس في المربع والصف والمقعد المحدد لك في أرضية الاستاد مع الالتزام بتعليمات المنظمين.",
-          descEn: "Take your exact assigned block, row, and seat on the stadium floor.",
-          time: "05:20 PM",
-          routeMode: "atSeat"
-        },
-        {
-          step: 8,
-          phaseAr: "الافتتاح الرسمي",
-          phaseEn: "Opening Ceremony",
-          titleAr: "بدء الحفل الرسمي والسلام الملكي",
-          titleEn: "Royal Anthem & Opening Remarks",
-          descAr: "الوقوف للسلام الملكي والاستماع لتلاوة القرآن الكريم وكلمة مدير الجامعة.",
-          descEn: "Stand for the Royal Anthem, Quran recitation, and University President's address.",
-          time: "05:45 PM",
-          routeMode: "atSeat"
-        },
-        {
-          step: 9,
-          phaseAr: "مسيرة التكريم",
-          phaseEn: "Degree Conferral",
-          titleAr: "الصعود إلى المنصة الرئيسية لاستلام الوثيقة",
-          titleEn: "Degree Conferral Walk on Main Stage",
-          descAr: "عند نداء كليتك، التحرك بانسيابية نحو المنصة الرئيسية للسلام والتقاط الصورة التذكارية ثم العودة للمقعد.",
-          descEn: "When your college is called, walk to the main podium for conferral and official photo.",
-          time: "06:15 PM",
-          routeMode: "toStage"
-        },
-        {
-          step: 10,
-          phaseAr: "القسم والختام",
-          phaseEn: "Oath & Closing",
-          titleAr: "أداء قسم الخريجين واختتام الحفل",
-          titleEn: "Graduate Oath & Ceremony Closing",
-          descAr: "ترديد قسم الخريجين جماعياً والاستعداد للخروج المنظم حسب الصفوف.",
-          descEn: "Recite the graduate oath together and prepare for orderly row-by-row exit.",
-          time: "06:55 PM",
-          routeMode: "atSeat"
-        },
-        {
-          step: 11,
-          phaseAr: "اللقاء العائلي",
-          phaseEn: "Family Reunion",
-          titleAr: "الخروج من بوابة 1 نحو ساحة اللقاء العائلي",
-          titleEn: "Exit to Family Reunion Plaza",
-          descAr: "الخروج عبر بوابة 1 والتوجه مباشرة إلى ساحة اللقاء العائلي وتفعيل رادار اللقاء للعثور على ذويك.",
-          descEn: "Exit via Gate 1 into the Family Reunion Plaza and activate the Reunion Radar.",
-          time: "07:10 PM",
-          routeMode: "toReunion"
-        }
+        { n: 1, t: "03:00 PM", p: "g", ar: "التحقق من البشت والبطاقة", en: "Regalia & Pass Check", dAr: "تفعيل البطاقة الرقمية والتأكد من الزي الأكاديمي.", dEn: "Verify digital pass and academic gown." },
+        { n: 2, t: "03:25 PM", p: "g", ar: "الوصول لمواقف الخريجين", en: "Graduate Lot Arrival", dAr: "إيقاف المركبة والتوجه لمحطة الحافلات الترددية.", dEn: "Park at graduate lot and head to shuttle stop." },
+        { n: 3, t: "03:45 PM", p: "g", ar: "الانتقال بالحافلة الترددية", en: "Shuttle Bus Transit", dAr: "الانتقال بالحافلة مباشرة إلى منطقة التجمع.", dEn: "Take direct shuttle to assembly zone." },
+        { n: 4, t: "04:10 PM", p: "g", ar: "تسجيل الحضور في التجمع", en: "Assembly Check-in", dAr: "مسح رمز QR لدى مشرف الكلية والانضمام للصف.", dEn: "Scan QR with marshal and join college line." },
+        { n: 5, t: "04:40 PM", p: "gt", ar: "المسير نحو بوابة الاستاد", en: "Procession to Gate", dAr: "التحرك بانتظام من منطقة التجمع إلى البوابة.", dEn: "March from gathering zone to entry gate." },
+        { n: 6, t: "05:00 PM", p: "s", ar: "دخول أرضية الاستاد", en: "Stadium Field Entry", dAr: "اجتياز البوابة المخصصة والدخول للميدان.", dEn: "Enter stadium field through assigned gate." },
+        { n: 7, t: "05:20 PM", p: "s", ar: "الجلوس في المربع المخصص", en: "Block Seating", dAr: "الجلوس في المقعد المرقم داخل مربع الكلية.", dEn: "Take assigned numbered seat in floor block." },
+        { n: 8, t: "05:45 PM", p: "s", ar: "الافتتاح والسلام الملكي", en: "Opening & Anthem", dAr: "الوقوف للسلام الملكي وبداية الحفل الرسمي.", dEn: "Stand for Royal Anthem and opening." },
+        { n: 9, t: "06:15 PM", p: "st", ar: "الصعود للمنصة والتكريم", en: "Stage Conferral Walk", dAr: "المرور على المنصة الرئيسية لاستلام الوثيقة.", dEn: "Walk across main stage for degree conferral." },
+        { n: 10, t: "06:50 PM", p: "s", ar: "قسم الخريجين والختام", en: "Graduate Oath", dAr: "أداء قسم الخريجين والاستعداد للخروج.", dEn: "Recite graduate oath and prepare to exit." },
+        { n: 11, t: "07:10 PM", p: "ex", ar: "الخروج لساحة اللقاء", en: "Reunion Plaza Exit", dAr: "التوجه لبوابة 1 وتفعيل رادار اللقاء العائلي.", dEn: "Exit via Gate 1 and activate Reunion Radar." }
       ]
     };
 
-    // 2. STATE MANAGEMENT
-    let currentLang = 'ar';
-    let currentTab = 'graduate';
-    let selectedGradIndex = 0;
-    let activeStepIndex = 0; // 0 to 10 (representing steps 1 to 11)
-    let radarOptIn = true;
-    let radarSimStage = 0;
-
-    // 3. TRANSLATION DICTIONARY
-    const I18N = {
-      ar: {
-        subtitle: "منصة الإرشاد الذكي لحفل التخرج - جامعة الملك فهد للبترول والمعادن",
-        jsonBtn: "المصدر التقني (JSON)",
-        langBtn: "English",
-        tabGraduate: "مسار الخريج (11 خطوة)",
-        tabFamily: "دعوة ومسار العائلة",
-        tabRadar: "رادار اللقاء بعد الحفل",
-        selectGradProfile: "ملف الخريج التجريبي:",
-        journeyTitle: "رحلة الخريج الرسمية (11 خطوة)",
-        journeySubtitle: "اختر أي خطوة لتحديث المسار التفاعلي على خريطة الاستاد",
-        prevStep: "السابق",
-        nextStep: "الخطوة التالية",
-        stadiumMapTitle: "خريطة استاد الجامعة التفاعلية (2D)",
-        stadiumMapHint: "انقر على أي بوابة أو منطقة لمشاهدة التفاصيل",
-        showFamilyProposal: "إظهار مقترح ترقيم مقاعد العائلات"
-      },
-      en: {
-        subtitle: "Smart Graduation Navigation Demo - King Fahd University of Petroleum & Minerals",
-        jsonBtn: "Tech Guide & JSON",
-        langBtn: "العربية",
-        tabGraduate: "Graduate Journey (11 Steps)",
-        tabFamily: "Family Invitation & Guide",
-        tabRadar: "Post-Ceremony Radar",
-        selectGradProfile: "Sample Graduate Profile:",
-        journeyTitle: "Official 11-Step Graduate Journey",
-        journeySubtitle: "Select any step to update the live route on the 2D stadium map",
-        prevStep: "Previous",
-        nextStep: "Next Step",
-        stadiumMapTitle: "Interactive 2D KFUPM Stadium Map",
-        stadiumMapHint: "Click any gate, stand, or zone to inspect details",
-        showFamilyProposal: "Show Proposed Numbered Family Seating"
-      }
-    };
-
-    // 4. INITIALIZATION
-    window.onload = function () {
-      populateGraduateSelect();
-      renderJsonViewer();
-      updateAllViews();
-    };
-
-    function populateGraduateSelect() {
-      const select = document.getElementById('grad-select');
-      select.innerHTML = '';
-      KFUPATH_DATA.graduates.forEach((g, idx) => {
-        const opt = document.createElement('option');
-        opt.value = idx;
-        opt.textContent = currentLang === 'ar'
-          ? `${g.nameAr} (${g.majorAr})`
-          : `${g.nameEn} (${g.majorEn})`;
-        select.appendChild(opt);
-      });
-      select.value = selectedGradIndex;
-    }
-
-    function toggleLanguage() {
-      currentLang = currentLang === 'ar' ? 'en' : 'ar';
-      document.documentElement.lang = currentLang;
-      document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
-
-      // Update static UI strings
-      const t = I18N[currentLang];
-      document.getElementById('header-subtitle').textContent = t.subtitle;
-      document.getElementById('btn-json-label').textContent = t.jsonBtn;
-      document.getElementById('lang-toggle-text').textContent = t.langBtn;
-
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (t[key]) el.textContent = t[key];
-      });
-
-      populateGraduateSelect();
-      updateAllViews();
-    }
-
-    function switchTab(tabName) {
-      currentTab = tabName;
-      ['graduate', 'family', 'radar'].forEach(t => {
-        const view = document.getElementById(`view-${t}`);
-        const btn = document.getElementById(`tab-${t}`);
-        if (t === tabName) {
-          view.classList.remove('hidden');
-          btn.classList.add('border-kfupm-gold', 'text-white', 'font-bold');
-          btn.classList.remove('border-transparent', 'text-emerald-100', 'font-semibold');
-        } else {
-          view.classList.add('hidden');
-          btn.classList.remove('border-kfupm-gold', 'text-white', 'font-bold');
-          btn.classList.add('border-transparent', 'text-emerald-100', 'font-semibold');
-        }
-      });
-    }
-
-    function selectGraduate(index) {
-      selectedGradIndex = parseInt(index, 10);
-      updateAllViews();
-    }
-
-    function changeStep(delta) {
-      const next = activeStepIndex + delta;
-      if (next >= 0 && next < KFUPATH_DATA.steps.length) {
-        activeStepIndex = next;
-        updateGraduateView();
-      }
-    }
-
-    function setStep(index) {
-      activeStepIndex = index;
-      updateGraduateView();
-    }
-
-    function updateAllViews() {
-      updateGraduateView();
-      updateFamilyView();
-    }
-
-    // 5. RENDER GRADUATE VIEW (11 STEPS + 2D STADIUM MAP)
-    function updateGraduateView() {
-      const grad = KFUPATH_DATA.graduates[selectedGradIndex];
-      const stepObj = KFUPATH_DATA.steps[activeStepIndex];
-      const isAr = currentLang === 'ar';
-
-      // Render assignment pills
-      const assignContainer = document.getElementById('grad-assignments');
-      assignContainer.innerHTML = `
-        <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
-          <span class="text-slate-500 block text-[10px]">${isAr ? 'منطقة التجمع' : 'Gathering'}</span>
-          <strong class="text-kfupm-dark">${grad.gatheringZone}</strong>
-        </div>
-        <div class="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200">
-          <span class="text-slate-500 block text-[10px]">${isAr ? 'بوابة الدخول' : 'Entry Gate'}</span>
-          <strong class="text-sky-900">${grad.entryGate}</strong>
-        </div>
-        <div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200">
-          <span class="text-slate-500 block text-[10px]">${isAr ? 'مقعد الخريج' : 'Floor Seat'}</span>
-          <strong class="text-amber-900">${grad.seatCode}</strong>
-        </div>
-        <div class="px-3 py-2 rounded-xl bg-slate-100 border border-slate-200">
-          <span class="text-slate-500 block text-[10px]">${isAr ? 'موجة المسيرة' : 'Procession'}</span>
-          <strong class="text-slate-800">${grad.wave.split(' ')[0]} ${grad.wave.split(' ')[1] || ''}</strong>
-        </div>
-      `;
-
-      // Update Stepper Controls
-      document.getElementById('step-counter-badge').textContent = `${stepObj.step} / 11`;
-      document.getElementById('active-step-phase').textContent = isAr ? stepObj.phaseAr : stepObj.phaseEn;
-      document.getElementById('btn-prev-step').disabled = activeStepIndex === 0;
-      document.getElementById('btn-next-step').disabled = activeStepIndex === 10;
-
-      // Render 11 Steps List
-      const stepsContainer = document.getElementById('steps-container');
-      stepsContainer.innerHTML = '';
-      KFUPATH_DATA.steps.forEach((s, idx) => {
-        const isActive = idx === activeStepIndex;
-        const isDone = idx < activeStepIndex;
-        const btn = document.createElement('button');
-        btn.onclick = () => setStep(idx);
-        btn.className = `w-full text-start p-3 rounded-xl border transition flex items-start gap-3 ${
-          isActive
-            ? 'bg-kfupm-light border-kfupm-green shadow-sm ring-1 ring-kfupm-green'
-            : isDone
-              ? 'bg-slate-50/80 border-slate-200 opacity-85 hover:opacity-100'
-              : 'bg-white border-slate-200 hover:bg-slate-50'
-        }`;
-
-        btn.innerHTML = `
-          <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${
-            isActive
-              ? 'bg-kfupm-green text-white'
-              : isDone
-                ? 'bg-emerald-600 text-white'
-                : 'bg-slate-200 text-slate-700'
-          }">
-            ${isDone ? '<i class="ph-bold ph-check"></i>' : s.step}
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold ${isActive ? 'text-kfupm-dark' : 'text-slate-800'} truncate">
-                ${isAr ? s.titleAr : s.titleEn}
-              </span>
-              <span class="text-[10px] font-mono text-slate-500 shrink-0">${s.time}</span>
-            </div>
-            <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
-              ${isAr ? s.descAr : s.descEn}
-            </p>
-          </div>
-        `;
-        stepsContainer.appendChild(btn);
-      });
-
-      // Render Active Step Detail Card
-      const activeCard = document.getElementById('active-step-card');
-      activeCard.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-kfupm-goldLight text-amber-900 text-xs font-extrabold">
-            <i class="ph-fill ph-navigation-arrow"></i>
-            ${isAr ? `الخطوة ${stepObj.step} من 11 • ${stepObj.phaseAr}` : `Step ${stepObj.step} of 11 • ${stepObj.phaseEn}`}
-          </span>
-          <span class="text-xs font-mono font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
-            <i class="ph ph-clock"></i> ${stepObj.time}
-          </span>
-        </div>
-        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-2.5">
-          ${isAr ? stepObj.titleAr : stepObj.titleEn}
-        </h3>
-        <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-          ${isAr ? stepObj.descAr : stepObj.descEn}
-        </p>
-      `;
-
-      // Update 2D Stadium Map Highlights & Animated Route
-      renderStadiumMap();
-    }
-
-    function renderStadiumMap() {
-      const grad = KFUPATH_DATA.graduates[selectedGradIndex];
-      const stepObj = KFUPATH_DATA.steps[activeStepIndex];
-      const showFam = document.getElementById('toggle-family-overlay').checked;
-
-      // Toggle Family Numbered Overlay
-      const famOverlay = document.getElementById('family-numbered-overlay');
-      famOverlay.style.display = showFam ? 'block' : 'none';
-
-      // Reset zone & block highlights
-      ['zone-A', 'zone-B', 'zone-C'].forEach(id => {
-        const el = document.getElementById(id);
-        el.setAttribute('stroke', '#475569');
-        el.setAttribute('stroke-width', '2');
-      });
-      ['block-G1', 'block-G2', 'block-G3'].forEach(id => {
-        const el = document.getElementById(id);
-        el.setAttribute('stroke', '#6ee7b7');
-        el.setAttribute('stroke-width', '1.5');
-      });
-
-      // Highlight assigned Gathering Zone & Floor Block
-      const activeZoneId = `zone-${grad.gatheringZone.split(' ')[1]}`;
-      const activeZoneEl = document.getElementById(activeZoneId);
-      if (activeZoneEl) {
-        activeZoneEl.setAttribute('stroke', '#FBBF24');
-        activeZoneEl.setAttribute('stroke-width', '3.5');
-      }
-
-      const activeBlockEl = document.getElementById(`block-${grad.stadiumBlock}`);
-      if (activeBlockEl) {
-        activeBlockEl.setAttribute('stroke', '#FBBF24');
-        activeBlockEl.setAttribute('stroke-width', '3.5');
-      }
-
-      // Compute SVG path and active pin coordinates based on routeMode
-      const c = grad.coords;
-      const routePath = document.getElementById('dynamic-route-path');
-      const pinGroup = document.getElementById('active-pin-group');
-      let d = '';
-      let pinPos = c.gathering;
-      let statusLabel = '';
-
-      switch (stepObj.routeMode) {
-        case 'gathering':
-          d = `M ${c.gathering[0]} 465 L ${c.gathering[0]} ${c.gathering[1]}`;
-          pinPos = c.gathering;
-          statusLabel = currentLang === 'ar'
-            ? `الموقع النشط: ${grad.gatheringNameAr}`
-            : `Active Location: ${grad.gatheringNameEn}`;
-          break;
-        case 'toGate':
-          d = `M ${c.gathering[0]} ${c.gathering[1]} L ${c.gate[0]} ${c.gate[1]}`;
-          pinPos = c.gate;
-          statusLabel = currentLang === 'ar'
-            ? `التوجه إلى بوابة الدخول: ${grad.entryGate}`
-            : `Advancing to Entry Gate: ${grad.entryGate}`;
-          break;
-        case 'toSeat':
-        case 'atSeat':
-          d = `M ${c.gathering[0]} ${c.gathering[1]} L ${c.gate[0]} ${c.gate[1]} L ${c.seat[0]} ${c.seat[1]}`;
-          pinPos = c.seat;
-          statusLabel = currentLang === 'ar'
-            ? `مربع الجلوس المخصص: ${grad.seatCode}`
-            : `Assigned Floor Seat: ${grad.seatCode}`;
-          break;
-        case 'toStage':
-          d = `M ${c.seat[0]} ${c.seat[1]} L ${c.stage[0]} ${c.stage[1]}`;
-          pinPos = c.stage;
-          statusLabel = currentLang === 'ar'
-            ? `مسار التكريم: الصعود إلى المنصة الرئيسية`
-            : `Conferral Walk: Main Ceremonial Stage`;
-          break;
-        case 'toReunion':
-          d = `M ${c.seat[0]} ${c.seat[1]} L ${c.exitGate[0]} ${c.exitGate[1]} L ${c.reunion[0]} ${c.reunion[1]}`;
-          pinPos = c.reunion;
-          statusLabel = currentLang === 'ar'
-            ? `الخروج من بوابة 1 نحو ساحة اللقاء العائلي`
-            : `Exiting Gate 1 to Family Reunion Plaza`;
-          break;
-      }
-
-      routePath.setAttribute('d', d);
-      pinGroup.setAttribute('transform', `translate(${pinPos[0]}, ${pinPos[1]})`);
-      document.getElementById('map-inspector-text').textContent = statusLabel;
-    }
-
-    function inspectMapNode(code, description) {
-      document.getElementById('map-inspector-text').textContent = `${code}: ${description}`;
-    }
-
-    // 6. RENDER FAMILY INVITATION VIEW
-    function updateFamilyView() {
-      const grad = KFUPATH_DATA.graduates[selectedGradIndex];
-      document.getElementById('fam-grad-name').textContent = `عائلة الخريج: ${grad.nameAr}`;
-      document.getElementById('fam-grad-major').textContent = `بكالوريوس ${grad.majorAr} • الدفعة 56`;
-      document.getElementById('fam-parking').textContent = grad.family.parking;
-      document.getElementById('fam-shuttle').textContent = grad.family.shuttle;
-      document.getElementById('fam-gate').textContent = grad.family.gate;
-      document.getElementById('fam-seats').textContent = grad.family.proposedSeats;
-      document.getElementById('fam-step-parking').textContent = grad.family.parking;
-      document.getElementById('fam-step-gate').textContent = grad.family.gate;
-    }
-
-    // 7. SIMULATED V3 REUNION RADAR LOGIC
-    const RADAR_STAGES = [
-      { x: 205, y: 95, dist: "68 م", bearing: "NE 42° • 68m", landmark: "قرب بوابة 1 • النافورة", msg: "خرجت الآن من بوابة 1 ومتجه نحو ساحة اللقاء العائلي" },
-      { x: 182, y: 118, dist: "38 م", bearing: "NE 38° • 38m", landmark: "الممر الأوسط • الساحة", msg: "أقترب من وسط ساحة اللقاء العائلي بجانب اللوحة التذكارية" },
-      { x: 162, y: 138, dist: "14 م", bearing: "NE 35° • 14m", landmark: "على بُعد خطوات منكم", msg: "أراكم الآن! ألوّح لكم بجانب عمود الإنارة رقم 4" },
-      { x: 150, y: 150, dist: "0 م", bearing: "MATCHED • 0m", landmark: "تم اللقاء في الساحة 🎉", msg: "تم اللقاء بنجاح! ألف مبروك التخرج 🎓" }
+    let lang = "ar", gIdx = 0, sIdx = 0, radOn = true, radIdx = 0;
+    const RAD_STATES = [
+      { top: "38px", right: "46px", d: "45 متر", dir: "شمال شرق" },
+      { top: "68px", right: "72px", d: "20 متر", dir: "شمال شرق" },
+      { top: "95px", right: "95px", d: "5 أمتار", dir: "أمامك مباشرة" },
+      { top: "103px", right: "103px", d: "0 متر 🎉", dir: "ساحة اللقاء" }
     ];
 
-    function toggleRadarOptIn() {
-      radarOptIn = !radarOptIn;
-      const btn = document.getElementById('radar-optin-btn');
-      const label = document.getElementById('radar-optin-label');
-      const gradPin = document.getElementById('radar-grad-pin');
-      const liveBadge = document.getElementById('radar-live-badge');
+    const $ = id => document.getElementById(id);
 
-      if (radarOptIn) {
-        btn.className = "px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 transition";
-        label.textContent = "مُفعّل (نشط)";
-        gradPin.style.opacity = "1";
-        liveBadge.textContent = "إشارة قوية • تحديث فوري";
-        liveBadge.className = "px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold";
-      } else {
-        btn.className = "px-3.5 py-1.5 rounded-lg bg-slate-600 text-white text-xs font-bold flex items-center gap-1.5 transition";
-        label.textContent = "متوقف (خصوصية)";
-        gradPin.style.opacity = "0.15";
-        liveBadge.textContent = "مشاركة الموقع متوقفة";
-        liveBadge.className = "px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-bold";
-      }
+    window.onload = () => {
+      $("json-pre").textContent = JSON.stringify(APP_DATA, null, 2);
+      renderSeats();
+      render();
+    };
+
+    function toggleLang() {
+      lang = lang === "ar" ? "en" : "ar";
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      $("btn-lang").textContent = lang === "ar" ? "English" : "العربية";
+      $("t-grad").textContent = lang === "ar" ? "1. مسار الخريج (11 خطوة)" : "1. Graduate Journey (11)";
+      $("t-fam").textContent = lang === "ar" ? "2. دعوة العائلة والمقاعد" : "2. Family & Seating";
+      $("t-rad").textContent = lang === "ar" ? "3. رادار اللقاء (V3)" : "3. Reunion Radar (V3)";
+      $("txt-steps").textContent = lang === "ar" ? "الخطوات الرسمية (11)" : "Official 11 Steps";
+      $("txt-map").textContent = lang === "ar" ? "خريطة الاستاد التفاعلية (2D)" : "Interactive 2D Stadium Map";
+      render();
     }
 
-    function simulateRadarStep() {
-      if (!radarOptIn) toggleRadarOptIn();
-      radarSimStage = (radarSimStage + 1) % RADAR_STAGES.length;
-      const s = RADAR_STAGES[radarSimStage];
-      document.getElementById('radar-grad-pin').setAttribute('transform', `translate(${s.x}, ${s.y})`);
-      document.getElementById('radar-distance-val').textContent = s.dist;
-      document.getElementById('radar-bearing-text').textContent = s.bearing;
-      document.getElementById('radar-landmark-val').textContent = s.landmark;
-      document.getElementById('radar-grad-msg').textContent = `"${s.msg}"`;
+    function setTab(t) {
+      document.querySelectorAll(".tab").forEach(el => el.classList.toggle("active", el.dataset.t === t));
+      document.querySelectorAll(".panel").forEach(el => el.classList.toggle("active", el.id === "p-" + t));
     }
 
-    function resetRadarSim() {
-      radarSimStage = 0;
-      const s = RADAR_STAGES[0];
-      document.getElementById('radar-grad-pin').setAttribute('transform', `translate(${s.x}, ${s.y})`);
-      document.getElementById('radar-distance-val').textContent = s.dist;
-      document.getElementById('radar-bearing-text').textContent = s.bearing;
-      document.getElementById('radar-landmark-val').textContent = s.landmark;
-      document.getElementById('radar-grad-msg').textContent = `"${s.msg}"`;
+    function setGrad(i) { gIdx = +i; render(); }
+    function setStep(i) { sIdx = i; render(); }
+
+    function render() {
+      const ar = lang === "ar", g = APP_DATA.graduates[gIdx], s = APP_DATA.steps[sIdx];
+
+      // Graduate Dropdown & Tags
+      $("grad-sel").innerHTML = APP_DATA.graduates.map((x, i) =>
+        `<option value="${i}" ${i === gIdx ? "selected" : ""}>${ar ? x.nameAr : x.nameEn} (${x.gate} • ${x.block})</option>`
+      ).join("");
+      $("grad-tags").innerHTML = `<span class="tag">${ar ? g.zoneAr : g.zoneEn}</span><span class="tag">${g.gate}</span><span class="tag">${g.block}</span>`;
+
+      // 11 Steps List & Active Detail
+      $("step-count").textContent = `${s.n} / 11`;
+      $("step-list").innerHTML = APP_DATA.steps.map((x, i) => `
+        <button class="step ${i === sIdx ? "active" : ""}" onclick="setStep(${i})">
+          <span class="step-n">${x.n}</span>
+          <div><div style="font-size:12px;font-weight:700">${ar ? x.ar : x.en}</div><div style="font-size:10px;color:var(--muted)">${x.t}</div></div>
+        </button>
+      `).join("");
+
+      $("step-detail").innerHTML = `
+        <div style="font-size:11px;color:var(--amber);font-weight:700">${ar ? `الخطوة ${s.n}` : `Step ${s.n}`} • ${s.t}</div>
+        <div style="font-size:15px;font-weight:800;margin:2px 0">${ar ? s.ar : s.en}</div>
+        <div style="font-size:12px;color:var(--muted)">${ar ? s.dAr : s.dEn}</div>
+      `;
+
+      // Update 2D SVG Map
+      $("map-badge").textContent = `${ar ? g.zoneAr : g.zoneEn} • ${g.gate}`;
+      $("mz-A").setAttribute("stroke", g.zoneEn.includes("A") ? "#10B981" : "#1E2D35");
+      $("mz-B").setAttribute("stroke", g.zoneEn.includes("B") ? "#10B981" : "#1E2D35");
+      $("mb-B").setAttribute("stroke", g.block === "Block B" ? "#F59E0B" : "#10B981");
+      $("mb-D").setAttribute("stroke", g.block === "Block D" ? "#F59E0B" : "#10B981");
+
+      const p = g.pts;
+      const paths = {
+        g: [`M ${p.g[0]} 350 L ${p.g[0]} ${p.g[1]}`, p.g],
+        gt: [`M ${p.g[0]} ${p.g[1]} L ${p.gt[0]} ${p.gt[1]}`, p.gt],
+        s: [`M ${p.g[0]} ${p.g[1]} L ${p.gt[0]} ${p.gt[1]} L ${p.s[0]} ${p.s[1]}`, p.s],
+        st: [`M ${p.s[0]} ${p.s[1]} L ${p.st[0]} ${p.st[1]}`, p.st],
+        ex: [`M ${p.s[0]} ${p.s[1]} L 155 96 L ${p.ex[0]} ${p.ex[1]}`, p.ex]
+      };
+      $("svg-path").setAttribute("d", paths[s.p][0]);
+      $("svg-pin").setAttribute("cx", paths[s.p][1][0]);
+      $("svg-pin").setAttribute("cy", paths[s.p][1][1]);
+
+      // Family Tab Sync
+      $("fam-title").textContent = ar ? `عائلة الخريج: ${g.nameAr}` : `Family of: ${g.nameEn}`;
+      $("fam-park").textContent = g.park;
+      $("fam-bus").textContent = g.bus;
+      $("fam-gate").textContent = g.fGate;
     }
 
-    function setRadarMessage(msg) {
-      document.getElementById('radar-grad-msg').textContent = `"${msg}"`;
+    // Family Numbered Seating Grid
+    function renderSeats() {
+      $("seat-grid").innerHTML = ["R1", "R2", "R3"].flatMap(r =>
+        [1, 2, 3, 4, 5, 6].map(n => {
+          const id = `${r}-0${n}`, res = r === "R2" && n >= 3 && n <= 5;
+          return `<button class="seat ${res ? "res" : ""} ${id === "R2-04" ? "sel" : ""}" onclick="pickSeat(this,'${id}',${res})">${id}</button>`;
+        })
+      ).join("");
+    }
+    function pickSeat(btn, id, res) {
+      document.querySelectorAll(".seat").forEach(b => b.classList.remove("sel"));
+      btn.classList.add("sel");
+      $("seat-msg").textContent = `المقعد المحدد: ${id} (${res ? "مخصص لعائلة الخريج" : "متاح ضمن المقترح"})`;
     }
 
-    // 8. JSON MODAL VIEWER & CLIPBOARD
-    function renderJsonViewer() {
-      document.getElementById('json-code-viewer').textContent = JSON.stringify(KFUPATH_DATA, null, 2);
+    // Reunion Radar Simulation
+    function toggleRadar() {
+      radOn = !radOn;
+      $("rad-toggle").textContent = radOn ? "المشاركة مُفعّلة (Opt-in)" : "المشاركة متوقفة";
+      $("rad-dot").style.opacity = radOn ? "1" : "0.15";
+    }
+    function moveRadar(step) {
+      if (!radOn) toggleRadar();
+      radIdx = step ? (radIdx + 1) % RAD_STATES.length : 0;
+      const st = RAD_STATES[radIdx];
+      $("rad-dot").style.top = st.top;
+      $("rad-dot").style.right = st.right;
+      $("rad-dist").textContent = st.d;
+      $("rad-dir").textContent = st.dir;
     }
 
-    function toggleJsonModal(show) {
-      const modal = document.getElementById('json-modal');
-      if (show) {
-        modal.classList.remove('hidden');
-      } else {
-        modal.classList.add('hidden');
-      }
-    }
-
-    function copyJsonSource() {
-      const text = JSON.stringify(KFUPATH_DATA, null, 2);
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-
-      const btn = document.getElementById('btn-copy-json');
-      const orig = btn.textContent;
-      btn.textContent = "تم النسخ ✓";
-      setTimeout(() => { btn.textContent = orig; }, 1800);
+    // Modal & Copy
+    function toggleModal(open) { $("json-modal").classList.toggle("open", open); }
+    function copyJson() {
+      const t = document.createElement("textarea");
+      t.value = JSON.stringify(APP_DATA, null, 2);
+      document.body.appendChild(t); t.select(); document.execCommand("copy"); document.body.removeChild(t);
+      $("btn-copy").textContent = "✓";
+      setTimeout(() => $("btn-copy").textContent = "نسخ", 1200);
     }
   </script>
 </body>
