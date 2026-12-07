@@ -1,0 +1,47 @@
+[
+  {
+    "id": "P1",
+    "label": [
+      "الطالبات من خارج الجامعة",
+      "Off-campus female students"
+    ],
+    "capacity": 500,
+    "place": "schools"
+  },
+  {
+    "id": "P71",
+    "label": [
+      "الطلاب من خارج الجامعة",
+      "Off-campus male students"
+    ],
+    "capacity": 1170,
+    "place": "s303"
+  },
+  {
+    "id": "P2-1",
+    "label": [
+      "الأساتذة والموظفون",
+      "Faculty and staff"
+    ],
+    "capacity": 100,
+    "place": "faculty"
+  },
+  {
+    "id": "G",
+    "label": [
+      "مجموعة مواقف الضيوف",
+      "Guest lots combined"
+    ],
+    "capacity": 5274,
+    "place": "p59"
+  },
+  {
+    "id": "P74",
+    "label": [
+      "المواقف الإضافية",
+      "Additional parking"
+    ],
+    "capacity": 1150,
+    "place": null
+  }
+]
