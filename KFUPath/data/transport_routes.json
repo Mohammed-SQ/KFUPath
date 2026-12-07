@@ -1,0 +1,158 @@
+{
+  "meta": {
+    "simulation_seed": 20270415,
+    "total_buses": 54,
+    "fleet_note_ar": "أسطول محاكاة مكون من 54 حافلة افتراضية (معيار العرض التجريبي وليس عدداً تشغيلياً رسمياً مؤكداً).",
+    "fleet_note_en": "Demo simulation fleet of exactly 54 virtual buses (user-specified demo parameter, not a verified live fleet count).",
+    "parking_note_ar": "السعات المعروضة مستندة إلى مراجع تاريخية (دفعة 56)؛ أرقام الإشغال محاكاة حتمية ولا تمثل توفر مواقف فعلي.",
+    "parking_note_en": "Lot capacities reference historical Batch 56 plans; occupancy counts are deterministic simulations, not live availability."
+  },
+  "parking_lots": [
+    {
+      "id": "lot-p1",
+      "code": "P1",
+      "category": "graduate_male",
+      "name_ar": "موقف الخريجين الشرقي (P1)",
+      "name_en": "East Graduate Parking (Lot P1)",
+      "capacity": 650,
+      "initial_ratio": 0.62,
+      "provenance_ar": "مرجع تخطيطي تاريخي (دفعة 56)",
+      "provenance_en": "Historical planning reference (Batch 56)",
+      "alternative_id": "lot-p4",
+      "location_id": "lot-p1"
+    },
+    {
+      "id": "lot-p2",
+      "code": "P2",
+      "category": "graduate_female",
+      "name_ar": "موقف الخريجات الشمالي الغربي (P2)",
+      "name_en": "Northwest Female Graduate Parking (Lot P2)",
+      "capacity": 420,
+      "initial_ratio": 0.54,
+      "provenance_ar": "مرجع تخطيطي تاريخي (دفعة 56)",
+      "provenance_en": "Historical planning reference (Batch 56)",
+      "alternative_id": "lot-p3",
+      "location_id": "lot-p2"
+    },
+    {
+      "id": "lot-p3",
+      "code": "P3",
+      "category": "guest",
+      "name_ar": "موقف الضيوف الغربي (P3)",
+      "name_en": "West Guest Parking (Lot P3)",
+      "capacity": 850,
+      "initial_ratio": 0.71,
+      "provenance_ar": "مرجع تخطيطي تاريخي (دفعة 56)",
+      "provenance_en": "Historical planning reference (Batch 56)",
+      "alternative_id": "lot-p4",
+      "location_id": "lot-p3"
+    },
+    {
+      "id": "lot-p4",
+      "code": "P4",
+      "category": "guest_overflow",
+      "name_ar": "موقف الضيوف الإضافي الشمالي (P4)",
+      "name_en": "North Overflow Guest Parking (Lot P4)",
+      "capacity": 600,
+      "initial_ratio": 0.38,
+      "provenance_ar": "ملاحظة ميدانية مرجعية (600 موقف — غير مؤكدة رسمياً لدفعة 57)",
+      "provenance_en": "Field-note reference (600 spaces — not officially confirmed for Batch 57)",
+      "alternative_id": "lot-p3",
+      "location_id": "lot-p4"
+    },
+    {
+      "id": "lot-p-acc",
+      "code": "P-ACC",
+      "category": "accessible",
+      "name_ar": "موقف كبار السن وذوي الإعاقة (P-ACC)",
+      "name_en": "Elderly & Accessible Parking (Lot P-ACC)",
+      "capacity": 120,
+      "initial_ratio": 0.45,
+      "provenance_ar": "مرجع الخدمة الميسّرة — بوابة الإستاد الجنوبية 4",
+      "provenance_en": "Accessible service reference — Stadium South Gate 4",
+      "alternative_id": "lot-p3",
+      "location_id": "lot-p-acc"
+    }
+  ],
+  "shuttle_routes": [
+    {
+      "id": "R1",
+      "category": "graduates_male",
+      "bus_count": 14,
+      "color": "#9AE630",
+      "speed_units_per_sec": 34,
+      "dwell_seconds": 18,
+      "name_ar": "مسار R1 — حافلات الخريجين (P1 ⇄ مبنى 54 ⇄ البوابة الشرقية 3)",
+      "name_en": "Route R1 — Male Graduates (Lot P1 ⇄ B54 ⇄ East Gate 3)",
+      "stops": [
+        { "id": "R1-S1", "name_ar": "محطة موقف P1", "name_en": "Lot P1 Stop", "x": 835, "y": 175 },
+        { "id": "R1-S2", "name_ar": "مبنى 54 (تجمع الخريجين)", "name_en": "Building 54 (Male Gathering)", "x": 620, "y": 255 },
+        { "id": "R1-S3", "name_ar": "البوابة الشرقية 3 للإستاد", "name_en": "Stadium East Gate 3", "x": 790, "y": 430 },
+        { "id": "R1-S4", "name_ar": "الطريق الدائري الشرقي", "name_en": "East Ring Return", "x": 900, "y": 310 }
+      ]
+    },
+    {
+      "id": "R2",
+      "category": "graduates_female",
+      "bus_count": 12,
+      "color": "#38BDF8",
+      "speed_units_per_sec": 32,
+      "dwell_seconds": 20,
+      "name_ar": "مسار R2 — حافلات الخريجات (P2 ⇄ مبنى 60 ⇄ الإستاد)",
+      "name_en": "Route R2 — Female Graduates (Lot P2 ⇄ B60 ⇄ Stadium)",
+      "stops": [
+        { "id": "R2-S1", "name_ar": "محطة موقف P2", "name_en": "Lot P2 Stop", "x": 185, "y": 150 },
+        { "id": "R2-S2", "name_ar": "مبنى 60 (تجمع الخريجات)", "name_en": "Building 60 (Female Gathering)", "x": 310, "y": 195 },
+        { "id": "R2-S3", "name_ar": "ساحة برج الجامعة", "name_en": "Water Tower Plaza", "x": 495, "y": 245 },
+        { "id": "R2-S4", "name_ar": "البوابة الشمالية 2 / ممر الإستاد", "name_en": "Stadium North 2 / Link", "x": 690, "y": 362 }
+      ]
+    },
+    {
+      "id": "R3",
+      "category": "guests_west",
+      "bus_count": 14,
+      "color": "#F59E0B",
+      "speed_units_per_sec": 30,
+      "dwell_seconds": 22,
+      "name_ar": "مسار R3 — حافلات الضيوف الغربية (P3 ⇄ ساحة اللقاء ⇄ البوابة الغربية 1)",
+      "name_en": "Route R3 — West Guest Loop (Lot P3 ⇄ Meeting Plaza ⇄ West Gate 1)",
+      "stops": [
+        { "id": "R3-S1", "name_ar": "محطة موقف الضيوف P3", "name_en": "Guest Lot P3 Stop", "x": 190, "y": 420 },
+        { "id": "R3-S2", "name_ar": "ساحة اللقاء الرئيسية", "name_en": "Main Meeting Plaza", "x": 450, "y": 415 },
+        { "id": "R3-S3", "name_ar": "البوابة الغربية 1 للإستاد", "name_en": "Stadium West Gate 1", "x": 588, "y": 430 },
+        { "id": "R3-S4", "name_ar": "المحور الجنوبي الغربي", "name_en": "Southwest Axis", "x": 330, "y": 510 }
+      ]
+    },
+    {
+      "id": "R4",
+      "category": "guests_north",
+      "bus_count": 10,
+      "color": "#EC4899",
+      "speed_units_per_sec": 33,
+      "dwell_seconds": 18,
+      "name_ar": "مسار R4 — حافلات الضيوف الشمالية (P4 ⇄ البوابة الشمالية 2)",
+      "name_en": "Route R4 — North Guest Loop (Lot P4 ⇄ North Gate 2)",
+      "stops": [
+        { "id": "R4-S1", "name_ar": "محطة موقف P4 الشمالي", "name_en": "North Lot P4 Stop", "x": 680, "y": 125 },
+        { "id": "R4-S2", "name_ar": "تقاطع مبنى 54", "name_en": "B54 Junction", "x": 620, "y": 255 },
+        { "id": "R4-S3", "name_ar": "البوابة الشمالية 2 للإستاد", "name_en": "Stadium North Gate 2", "x": 690, "y": 362 },
+        { "id": "R4-S4", "name_ar": "الطريق الدائري الشمالي", "name_en": "North Ring Road", "x": 790, "y": 135 }
+      ]
+    },
+    {
+      "id": "R5",
+      "category": "accessible",
+      "bus_count": 4,
+      "color": "#A78BFA",
+      "speed_units_per_sec": 24,
+      "dwell_seconds": 25,
+      "name_ar": "مسار R5 — عربات الخدمة الميسّرة (P-ACC ⇄ البوابة الجنوبية 4)",
+      "name_en": "Route R5 — Accessible Service (Lot P-ACC ⇄ South Gate 4)",
+      "stops": [
+        { "id": "R5-S1", "name_ar": "موقف ذوي الإعاقة P-ACC", "name_en": "Accessible Lot P-ACC", "x": 540, "y": 530 },
+        { "id": "R5-S2", "name_ar": "البوابة الجنوبية 4 (ميسّرة)", "name_en": "Stadium South Gate 4 (Accessible)", "x": 690, "y": 502 },
+        { "id": "R5-S3", "name_ar": "ساحة اللقاء الرئيسية", "name_en": "Main Meeting Plaza", "x": 450, "y": 415 }
+      ]
+    }
+  ]
+}

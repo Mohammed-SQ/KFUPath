@@ -1,0 +1,88 @@
+/* ==========================================================================
+   KFUPath v3.0 — Lightweight Account-Free Guest Guide Styles
+   ========================================================================== */
+
+.guest-hero-strip {
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(155deg, rgba(20, 68, 43, 0.92), rgba(9, 34, 21, 0.96));
+  border: 1px solid var(--border-medium);
+  margin-bottom: var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.guest-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .guest-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.guest-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.guest-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.guest-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(156, 235, 50, 0.14);
+  border: 1px solid var(--border-medium);
+  color: var(--kfupm-lime-400);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.guest-big-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.guest-big-actions .btn {
+  min-height: 48px;
+  padding-inline: 22px;
+}
+
+.entrance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.entrance-row {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}

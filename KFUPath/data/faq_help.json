@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "mode": "local_source_based_faq",
+    "counselor_contact_configured": false,
+    "counselor_notice_ar": "لا يوجد رقم أو قناة تواصل حية مفعّلة للمرشد داخل هذا النموذج الأولي المحلي. يُرجى الرجوع إلى قنوات عمادة شؤون الطلاب الرسمية بجامعة الملك فهد للبترول والمعادن.",
+    "counselor_notice_en": "No live counselor contact channel is configured in this local prototype. Please refer to official KFUPM Deanship of Student Affairs channels."
+  },
+  "quick_questions": [
+    {
+      "id": "q-parking",
+      "q_ar": "أين أوقف سيارتي؟",
+      "q_en": "Where should I park?",
+      "keywords": ["موقف", "سيارة", "وقوف", "parking", "car", "lot", "returnpath"],
+      "station_id": 6,
+      "answer_graduate_ar": "للمتخرجين: موقف P1 (للخريجين — قريب من مبنى 54) أو موقف P2 (للخريجات — قريب من مبنى 60). يمكنك حفظ موقفك محلياً في ReturnPath ومتابعة محاكاة SmartPark على الخريطة.",
+      "answer_graduate_en": "For graduates: Lot P1 (Male — near Building 54) or Lot P2 (Female — near Building 60). Save your parking label locally with ReturnPath and check the SmartPark simulation on the map.",
+      "answer_guest_ar": "للضيوف: موقف P3 الغربي (الموقف الرئيسي) أو موقف P4 الشمالي البديل، وموقف P-ACC لكبار السن وذوي الإعاقة قرب البوابة الجنوبية 4. تخدمها حافلات ترددية مستمرة.",
+      "answer_guest_en": "For guests: West Lot P3 (primary), North Lot P4 (overflow), or Lot P-ACC for elderly/accessible guests near South Gate 4. Continuous shuttles connect lots to stadium gates."
+    },
+    {
+      "id": "q-entrance",
+      "q_ar": "من أين أدخل؟",
+      "q_en": "Which entrance do I use?",
+      "keywords": ["بوابة", "دخول", "مدخل", "gate", "entrance", "enter"],
+      "station_id": 8,
+      "answer_graduate_ar": "يدخل جميع الخريجين والخريجات الإستاد (مبنى 36) عبر البوابة الشرقية 3 بعد التجمع في مبنى 54 (خريجون) أو مبنى 60 (خريجات). انتبه للفرق بين بوابات مركبات الجامعة وبوابات مشاة الإستاد.",
+      "answer_graduate_en": "All graduates enter the Stadium (Building 36) via East Gate 3 after assembling at Building 54 (male) or Building 60 (female). Note that university vehicle gates are distinct from stadium pedestrian gates.",
+      "answer_guest_ar": "بوابات الضيوف في الإستاد (مبنى 36): البوابة الغربية 1 (فئة 1)، البوابة الشمالية 2 (فئة 2)، والبوابة الجنوبية 4 لكبار السن وذوي الإعاقة.",
+      "answer_guest_en": "Guest pedestrian gates at Building 36: West Gate 1 (Category 1), North Gate 2 (Category 2), and South Gate 4 (Elderly & Accessible)."
+    },
+    {
+      "id": "q-seating",
+      "q_ar": "أين أجلس؟",
+      "q_en": "Where do I sit?",
+      "keywords": ["جلوس", "مقعد", "صف", "قطاع", "seat", "seating", "row", "zone"],
+      "station_id": 9,
+      "answer_graduate_ar": "يجلس الخريجون في قطاع كليتهم المخصص على أرض الإستاد (مبنى 36) وفق الصف والمقعد المسجلين في بطاقة الخريج (تقع قطاعات الخريجات في النطاق الشمالي).",
+      "answer_graduate_en": "Graduates sit in their assigned college zone on the Stadium field (Building 36) using the row and seat from their graduate record (female sections are on the north field).",
+      "answer_guest_ar": "جلوس الضيوف في المدرجات المخصصة هو «جلوس حر» حسب الملاحظات المرفقة (بدون حجز مقاعد فردية — خاضع للتأكيد الرسمي النهائي). يُنصح بالوصول المبكر.",
+      "answer_guest_en": "Guest seating in designated stands is free seating per supplied guidance (no reserved seats or booking — subject to final official confirmation). Early arrival is advised."
+    },
+    {
+      "id": "q-time",
+      "q_ar": "متى يبدأ الحفل؟",
+      "q_en": "When does the ceremony start?",
+      "keywords": ["وقت", "متى", "ساعة", "موعد", "حفل", "start", "time", "when", "ceremony"],
+      "station_id": 5,
+      "answer_graduate_ar": "وفق البيانات التجريبية لدفعة 57: يبدأ الحفل الخميس 15 أبريل 2027 الساعة 8:00 مساءً بتوقيت الرياض، والبروفة الأربعاء 14 أبريل من 8:30 إلى 10:30 مساءً. تجمع الخريجين يبدأ 5:45 مساءً.",
+      "answer_graduate_en": "Per Batch 57 demo data: Ceremony starts Thursday, Apr 15, 2027 at 20:00 Riyadh time; rehearsal is Wednesday, Apr 14 from 20:30 to 22:30. Graduate gathering starts at 17:45.",
+      "answer_guest_ar": "يبدأ الحفل الساعة 8:00 مساءً بتوقيت الرياض (15 أبريل 2027 — تاريخ تجريبي). ملاحظة شفافية: يوجد تعارض في توقيت فتح أبواب الضيوف بين 4:00 مساءً (الدليل) و5:00 مساءً (بيانات المحطة) وهو قيد التأكيد الرسمي.",
+      "answer_guest_en": "The ceremony begins at 20:00 Riyadh time (Apr 15, 2027 — demo date). Note: Guest arrival time has an unresolved source conflict (16:00 in guide vs 17:00 in station data — marked to be confirmed)."
+    },
+    {
+      "id": "q-elderly",
+      "q_ar": "خدمات كبار السن",
+      "q_en": "Elderly & accessibility services",
+      "keywords": ["كبار", "إعاقة", "كرسي", "غولف", "elderly", "accessible", "wheelchair", "mobility"],
+      "station_id": 6,
+      "answer_graduate_ar": "يتوفر لضيوفك من كبار السن وذوي الإعاقة موقف P-ACC القريب من البوابة الجنوبية 4 مع عربات غولف مساندة (مسار R5) ومقاعد ميسّرة في المدرج الجنوبي.",
+      "answer_graduate_en": "Elderly and mobility-assisted guests can use Lot P-ACC near South Gate 4, accessible shuttle carts (Route R5), and accessible seating in the south stand.",
+      "answer_guest_ar": "نوصي باستخدام موقف P-ACC القريب مباشرة من البوابة الجنوبية 4 الميسّرة، حيث تتوفر عربات نقل مخصصة (مسار R5) ومسار مختصر إلى المدرج الجنوبي.",
+      "answer_guest_en": "We recommend Lot P-ACC right next to accessible South Gate 4, with dedicated transfer carts (Route R5) and shorter access to the south stand."
+    },
+    {
+      "id": "q-meeting",
+      "q_ar": "أين أقابل الخريج؟",
+      "q_en": "Where do I meet the graduate?",
+      "keywords": ["لقاء", "أقابل", "اجتماع", "مقابلة", "رادار", "meet", "meeting", "radar", "after"],
+      "station_id": 11,
+      "answer_graduate_ar": "يمكنك تحديد نقطة لقاء واضحة في محطة الدعوات أو بعد الحفل (مثل ساحة اللقاء الرئيسية أو ساحة برج الجامعة) ومشاركتها مع ضيوفك، كما تتوفر محاكاة رادار الضيوف بعد تفعيل إطلاق الحفل.",
+      "answer_graduate_en": "Set an agreed meeting point in Invitations or After the Ceremony (such as Main Meeting Plaza or Water Tower Plaza) and share it with your guests. Simulated Guest Radar is also available after ceremony release.",
+      "answer_guest_ar": "تحقق من نقطة اللقاء المتفق عليها في بطاقة اللقاء بدليل الضيف (ساحة اللقاء الرئيسية شرق الإستاد أو ساحة برج الجامعة) وانتظر الإعلان الرسمي لخروج الخريجين.",
+      "answer_guest_en": "Check the agreed meeting point card in your Guest Guide (e.g., Main Meeting Plaza or Water Tower Plaza) and wait for the official graduate release announcement."
+    }
+  ]
+}
