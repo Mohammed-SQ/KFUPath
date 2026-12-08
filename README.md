@@ -27,3 +27,7 @@ python3 -m http.server 8080
 
 ## GitHub Pages / Deployment
 All asset paths (`./assets/kfupm_campus_map.glb`, `./js/kfupm-3d-engine.js`, `./js/kfupm-experience-ui.js`, `./styles.css`) are relative so the site works cleanly on GitHub Pages (`https://mohammed-sq.github.io/KFUPath/`) or any static host.
+
+
+## Optional Live Reunion Radar Sync (Firebase)
+The post-ceremony Reunion Radar runs out of the box in interactive simulation mode with local device GPS support. To enable cross-device live location sharing in a production deployment, define `window.KFUPATH_FIREBASE_CONFIG = { databaseURL: "https://<your-project>.firebaseio.com" }` before loading `js/kfupm-v14-widgets.js`.

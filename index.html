@@ -7,14 +7,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="./js/kfupm-v9-assets.js?v=14.0"></script>
-  <script src="./js/kfupm-3d-engine.js?v=14.0"></script>
-  <script src="./js/kfupm-v14-widgets.js?v=14.0"></script>
-  <script src="./js/kfupm-experience-ui.js?v=14.0"></script>
-  <script src="./js/kfupm-guest-v12.js?v=14.0"></script>
-  <script src="./js/kfupm-landing-v11.js?v=14.0"></script>
+  <script src="./js/kfupm-v9-assets.js?v=15.0"></script>
+  <script src="./js/kfupm-3d-engine.js?v=15.0"></script>
+  <script src="./js/kfupm-v14-widgets.js?v=15.0"></script>
+  <script src="./js/kfupm-experience-ui.js?v=15.0"></script>
+  <script src="./js/kfupm-guest-v12.js?v=15.0"></script>
+  <script src="./js/kfupm-landing-v11.js?v=15.0"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=14.0">
+  <link rel="stylesheet" href="styles.css?v=15.0">
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
@@ -1557,7 +1557,7 @@
 
           <!-- B. Clickable Collection Location -->
           <button type="button" class="v14-info-card v14-ic-click" id="st3-loc-card">
-            <div class="v14-loc-thumb"><img src="./assets/landing/campus-3d.webp" width="240" height="90" alt=""><span>${bldCode}</span></div>
+            <div class="v14-loc-thumb">${window.KFUPathV14Widgets ? window.KFUPathV14Widgets.renderLocationThumbSVG(bldLandmark, isAr()) : ""}<span>${bldCode}</span></div>
             <span class="v14-ic-lbl">${isAr() ? 'موقع الاستلام (اضغط للمعاينة 3D)' : 'Collection Location (Tap for 3D)'}</span>
             <strong class="v14-ic-val">${bldLabel}</strong>
           </button>
@@ -1608,7 +1608,8 @@
         const locHost = host.querySelector('#st3-loc-3d-host');
         if (!locHost) return;
         locHost.hidden = false;
-        locHost.innerHTML = `<div class="vg-3d-stage-wrap"><div class="vg-3d-canvas" id="st3-mini-3d" style="height:280px;"></div><div class="k3d-v13-caption">${bldLabel}</div></div>`;
+        locHost.innerHTML = `<div class="vg-3d-stage-wrap"><div class="vg-3d-canvas" id="st3-mini-3d" style="height:320px;"></div><div class="k3d-v13-caption">${bldCode} · ${bldLabel}</div></div>`;
+        locHost.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         try {
           if (window.ensureThreeLoaded && !window.THREE) await window.ensureThreeLoaded();
           if (window.kfupmEngine) {

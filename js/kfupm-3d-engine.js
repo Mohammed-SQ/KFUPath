@@ -8,7 +8,7 @@
 (function (global) {
   'use strict';
 
-  const GLB_URL = './assets/kfupm_campus_map.glb?v=14.0';
+  const GLB_URL = './assets/kfupm_campus_map.glb?v=15.0';
   const GLB_CACHE_NAME = 'kfupath-glb-cache-v13';
 
   // Explicit Camera Controller States
@@ -148,19 +148,19 @@
     },
     'b54': {
       id: 'b54', category: 'building',
-      nodeName: 'Building_54',
-      pos: [52, 4.0, 26], cam: [76, 18, 44], pin: '',
-      ar: 'منطقة تجمع الطلاب (مبنى 54)', en: 'Male Gathering Zone (Bldg 54)',
-      info_ar: 'نقطة تجمع الخريجين قبل التحرك نحو البوابة الشرقية للاستاد.',
-      info_en: 'Male graduates gathering area prior to entering East Stadium Gate 3.'
+      nodeName: 'Building_54_RoofScreen',
+      pos: [91, 6.0, -14], cam: [63, 15.5, -14], pin: '',
+      ar: 'مبنى 54 — استلام الزي وتجمع الطلاب', en: 'Building 54 — Gown Collection & Male Gathering',
+      info_ar: 'مبنى 54 (شرق الاستاد) لاستلام زي التخرج وتجمع الخريجين قبل التوجه للبوابة الشرقية 3.',
+      info_en: 'Building 54 (East of Stadium) for graduation attire collection and male graduates gathering prior to East Gate 3.'
     },
     'b60': {
       id: 'b60', category: 'building',
-      nodeName: 'Building_60',
-      pos: [52, 4.0, -48], cam: [78, 18, -30], pin: '',
-      ar: 'منطقة تجمع الطالبات (مبنى 60)', en: 'Female Gathering Zone (Bldg 60)',
-      info_ar: 'نقطة تجمع الخريجات قبل التحرك نحو البوابة الشرقية للاستاد.',
-      info_en: 'Female graduates gathering area prior to entering East Stadium Gate 3.'
+      nodeName: 'Building_60_EntryCanopy',
+      pos: [88, 5.0, 35.5], cam: [62, 14.5, 35.5], pin: '',
+      ar: 'مبنى 60 — استلام الزي وتجمع الطالبات', en: 'Building 60 — Gown Collection & Female Gathering',
+      info_ar: 'مبنى 60 (شرق الحرم) لاستلام زي التخرج وتجمع الخريجات قبل التوجه للبوابة الشرقية 3.',
+      info_en: 'Building 60 (East Campus) for graduation attire collection and female graduates gathering prior to East Gate 3.'
     }
   };
 
@@ -169,11 +169,16 @@
   // and pull cleanly into the 3 modeled shelter bays without touching buildings/trees/mountain.
   const BUS_SIM_CONFIG = {
     totalBuses: 54,
-    visibleBusLimit: 15, // Distributed realistic visible low-poly models (avoid congestion)
-    cruiseSpeedUnitsPerSec: 10.5, // World units/sec along boulevard
-    approachSlowdownDist: 16.0,
-    dwellMinSec: 10,
-    dwellMaxSec: 16,
+    visibleBusLimit: 15, // Distributed realistic visible low-poly models (zero overlap)
+    cruiseSpeedUnitsPerSec: 10.2, // World units/sec along boulevard
+    approachSlowdownDist: 18.0,
+    safeFollowingGap: 11.5, // Minimum bumper-to-bumper safe center spacing (bus length ~5.2u)
+    slowdownGap: 19.0, // Begin decelerating when approaching a slower or stopped bus ahead
+    queueStopGap: 10.5, // Stop cleanly behind an occupied station bay
+    maxAccel: 5.5,
+    maxDecel: 11.5,
+    dwellMinSec: 15,
+    dwellMaxSec: 28,
     minStationHeadwaySec: 85, // Realistic staggered headway (~1.5-2 min) so buses never bunch up
     stations: {
       'bus-stop-p4f': {
@@ -214,12 +219,13 @@
       {
         id: 'BLUE',
         count: 18,
+        laneOffset: 1.65,
         accentHex: '#2563EB',
         name_ar: 'خط الضيوف (موقف 59 ← الاستاد)',
         name_en: 'Guest Blue Line (P59 → Stadium)',
         dest_ar: 'الاستاد الرياضي',
         dest_en: 'Graduation Stadium',
-        dwellSec: 14,
+        dwellSec: 18,
         speedFactor: 1.0,
         // Strictly on Boulevard_South (z=36), Boulevard_East (x=66), Boulevard_North (z=-64), Boulevard_West (x=-72)
         waypoints: [
@@ -236,12 +242,13 @@
       {
         id: 'GREEN',
         count: 18,
+        laneOffset: -1.65,
         accentHex: '#16A34A',
         name_ar: 'خط الخريجين (موقف 59 ← الاستاد)',
         name_en: 'Graduate Green Line (P59 → Stadium)',
         dest_ar: 'الاستاد الرياضي',
         dest_en: 'Graduation Stadium',
-        dwellSec: 12,
+        dwellSec: 16,
         speedFactor: 1.06,
         waypoints: [
           [-72, 0.22, 39.5], [-72, 0.22, 36], [-24, 0.22, 36], [28, 0.22, 36],
@@ -257,12 +264,13 @@
       {
         id: 'PINK',
         count: 18,
+        laneOffset: 0.0,
         accentHex: '#EC4899',
         name_ar: 'خط المواقف P2 (P2 ← الاستاد)',
         name_en: 'Parking P2 Line (P2 → Stadium)',
         dest_ar: 'الاستاد الرياضي',
         dest_en: 'Graduation Stadium',
-        dwellSec: 15,
+        dwellSec: 20,
         speedFactor: 0.96,
         // Outer loop serving Outdoor P2 shelter + Stadium East + P59
         waypoints: [
@@ -636,7 +644,7 @@
       }
     }
 
-    // ==================== 54-BUS INTELLIGENT SIMULATION LOGIC ====================
+    // ==================== 54-BUS INTELLIGENT SIMULATION LOGIC (V15 TRAFFIC & QUEUE SOLVER) ====================
     _init54BusLogic() {
       this.busRoutes = {};
       this.fleetData = [];
@@ -655,24 +663,29 @@
         };
         this.busRoutes[rCfg.id] = routeObj;
 
-        // Stagger buses with realistic headway so at most 1 bus is at a station
+        // Evenly stagger all 18 buses per route (~26.4u apart) so buses NEVER start overlapped
         const count = rCfg.count;
         const speed = BUS_SIM_CONFIG.cruiseSpeedUnitsPerSec * rCfg.speedFactor;
         const totalCycleDist = poly.total;
+        const routePhase = rCfg.id === 'BLUE' ? 0.03 : (rCfg.id === 'GREEN' ? 0.36 : 0.69);
         const headwaySec = BUS_SIM_CONFIG.minStationHeadwaySec + (rCfg.id === 'PINK' ? 18 : 0);
         for (let k = 0; k < count && busSeq <= BUS_SIM_CONFIG.totalBuses; k++) {
           const busId = `BUS ${String(busSeq).padStart(3, '0')}`;
-          const startDist = ((k * 0.6180339 + (busSeq % 5) * 0.04) % 1.0) * totalCycleDist;
+          const startDist = (((k / count) + routePhase) % 1.0) * totalCycleDist;
           const scheduleSlotSec = k * headwaySec + (rCfg.id === 'GREEN' ? 28 : (rCfg.id === 'PINK' ? 52 : 8));
           const dwellSec = Math.max(
             BUS_SIM_CONFIG.dwellMinSec,
-            Math.min(BUS_SIM_CONFIG.dwellMaxSec, rCfg.dwellSec + (k % 5) - 2)
+            Math.min(BUS_SIM_CONFIG.dwellMaxSec, rCfg.dwellSec + (k % 5) * 2)
           );
           const sample = samplePolyline(poly, startDist);
+          const lane = rCfg.laneOffset || 0;
+          const nx = -sample.dz;
+          const nz = sample.dx;
           this.fleetData.push({
             index: busSeq - 1,
             busId,
             routeId: rCfg.id,
+            laneOffset: lane,
             accentHex: rCfg.accentHex,
             routeNameAr: rCfg.name_ar,
             routeNameEn: rCfg.name_en,
@@ -683,16 +696,17 @@
             currentSpeed: speed,
             dwellSec,
             dwellRemaining: 0,
+            queueDelaySec: 0,
             scheduleSlotSec,
-            state: 'driving', // 'driving' | 'approaching' | 'waiting' | 'boarding' | 'departing'
+            state: 'driving', // 'driving' | 'approaching' | 'waiting_in_queue' | 'boarding' | 'dropping_off' | 'departing'
             atStationId: null,
             lastDepartedStationId: null,
             nextStationId: stopDists[0].stationId,
             etaToNextSec: 30,
             doorsOpen: 0,
-            x: sample.x,
+            x: sample.x + nx * lane,
             y: sample.y,
-            z: sample.z,
+            z: sample.z + nz * lane,
             heading: Math.atan2(sample.dx, sample.dz),
             wheelAngle: 0,
             visibleModel: null
@@ -705,6 +719,12 @@
 
     _step54BusLogic(dt) {
       const slowDist = BUS_SIM_CONFIG.approachSlowdownDist;
+      const safeGap = BUS_SIM_CONFIG.safeFollowingGap;
+      const slowGap = BUS_SIM_CONFIG.slowdownGap;
+      const queueGap = BUS_SIM_CONFIG.queueStopGap;
+      const maxAccel = BUS_SIM_CONFIG.maxAccel;
+      const maxDecel = BUS_SIM_CONFIG.maxDecel;
+
       for (let i = 0; i < this.fleetData.length; i++) {
         const b = this.fleetData[i];
         const rt = this.busRoutes[b.routeId];
@@ -712,30 +732,31 @@
         const total = rt.poly.total;
 
         if (b.dwellRemaining > 0) {
-          // Bus is stopped at station: Waiting -> Boarding -> Departing
+          // Bus is stopped at station: Boarding / Dropping Off -> Departing
           b.dwellRemaining = Math.max(0, b.dwellRemaining - dt);
           b.currentSpeed = 0;
+          b.queueDelaySec = 0;
           const elapsed = b.dwellSec - b.dwellRemaining;
-          if (elapsed < 2.0) {
-            b.state = 'waiting';
-            b.doorsOpen = Math.min(1, elapsed / 1.5);
-          } else if (b.dwellRemaining > 2.2) {
-            b.state = 'boarding';
+          const isDropoff = b.atStationId === 'bus-stop-stadium';
+          if (elapsed < 1.8) {
+            b.state = 'approaching';
+            b.doorsOpen = Math.min(1, elapsed / 1.4);
+          } else if (b.dwellRemaining > 2.4) {
+            b.state = isDropoff ? 'dropping_off' : 'boarding';
             b.doorsOpen = 1;
           } else {
             b.state = 'departing';
-            b.doorsOpen = Math.max(0, b.dwellRemaining / 2.2);
+            b.doorsOpen = Math.max(0, b.dwellRemaining / 2.4);
           }
           if (b.dwellRemaining <= 0) {
             b.lastDepartedStationId = b.atStationId;
             b.atStationId = null;
-            b.state = 'driving';
+            b.state = 'departing';
             b.doorsOpen = 0;
-            // Nudge forward slightly past stop trigger zone
-            b.dist = (b.dist + 1.8) % total;
+            b.dist = (b.dist + 2.2) % total;
           }
         } else {
-          // Find nearest upcoming stop along route
+          // 1. Find nearest upcoming stop along route
           let bestStop = rt.stopDists[0];
           let minAhead = total;
           for (const st of rt.stopDists) {
@@ -747,45 +768,137 @@
           }
           b.nextStationId = bestStop.stationId;
 
-          // Smooth deceleration when approaching a station
-          let speedMult = 1.0;
-          if (minAhead < slowDist) {
+          // 2. Check station bay occupancy (single boarding bay per station)
+          const occupier = this.fleetData.find((other) => other !== b && other.atStationId === bestStop.stationId);
+          const stationOccupied = Boolean(occupier);
+
+          // 3. Inter-bus spatial collision avoidance (same-route + shared-lane buses ahead)
+          const hx = Math.sin(b.heading);
+          const hz = Math.cos(b.heading);
+          let nearestAheadGap = Infinity;
+          let aheadBusSpeed = b.baseSpeed;
+          let aheadBusWaitSec = 0;
+
+          for (let j = 0; j < this.fleetData.length; j++) {
+            if (j === i) continue;
+            const o = this.fleetData[j];
+            if (o.routeId === b.routeId) {
+              const arcGap = (o.dist - b.dist + total) % total;
+              if (arcGap > 0.1 && arcGap < slowGap && arcGap < nearestAheadGap) {
+                nearestAheadGap = arcGap;
+                aheadBusSpeed = o.currentSpeed;
+                aheadBusWaitSec = o.dwellRemaining + (o.queueDelaySec || 0);
+              }
+            } else {
+              const dx = o.x - b.x;
+              const dz = o.z - b.z;
+              const distSq = dx * dx + dz * dz;
+              if (distSq < slowGap * slowGap) {
+                const fwd = dx * hx + dz * hz;
+                const lat = Math.abs(-dx * hz + dz * hx);
+                const headingDot = hx * Math.sin(o.heading) + hz * Math.cos(o.heading);
+                if (fwd > 0.2 && lat < 2.6 && headingDot > 0.65 && fwd < nearestAheadGap) {
+                  nearestAheadGap = fwd;
+                  aheadBusSpeed = o.currentSpeed;
+                  aheadBusWaitSec = o.dwellRemaining + (o.queueDelaySec || 0);
+                }
+              }
+            }
+          }
+
+          // 4. Compute target speed with smooth deceleration & queue stopping
+          let targetSpeed = b.baseSpeed;
+          let queued = false;
+          b.queueDelaySec = 0;
+
+          if (stationOccupied && minAhead <= queueGap) {
+            targetSpeed = 0;
+            queued = true;
+            b.queueDelaySec = Math.ceil(occupier.dwellRemaining + 3);
+          } else if (stationOccupied && minAhead < slowDist + queueGap) {
+            const ratio = Math.max(0, (minAhead - queueGap) / slowDist);
+            targetSpeed = Math.min(targetSpeed, b.baseSpeed * ratio);
+            b.queueDelaySec = Math.ceil(occupier.dwellRemaining * 0.85);
+          } else if (minAhead < slowDist) {
+            targetSpeed = Math.min(targetSpeed, b.baseSpeed * Math.max(0.22, minAhead / slowDist));
+          }
+
+          if (nearestAheadGap <= safeGap) {
+            targetSpeed = 0;
+            queued = true;
+            b.queueDelaySec = Math.max(b.queueDelaySec, Math.ceil(aheadBusWaitSec + 4));
+          } else if (nearestAheadGap < slowGap) {
+            const factor = (nearestAheadGap - safeGap) / (slowGap - safeGap);
+            const matchSpd = aheadBusSpeed + (b.baseSpeed - aheadBusSpeed) * factor;
+            targetSpeed = Math.min(targetSpeed, Math.max(0, matchSpd));
+            if (aheadBusSpeed < 0.8) {
+              b.queueDelaySec = Math.max(b.queueDelaySec, Math.ceil(aheadBusWaitSec * 0.7));
+            }
+          }
+
+          // Smooth acceleration / deceleration
+          if (targetSpeed < b.currentSpeed) {
+            b.currentSpeed = Math.max(targetSpeed, b.currentSpeed - maxDecel * dt);
+          } else {
+            b.currentSpeed = Math.min(targetSpeed, b.currentSpeed + maxAccel * dt);
+          }
+          if (targetSpeed === 0 && b.currentSpeed < 0.15) b.currentSpeed = 0;
+
+          // Update operational state
+          if (queued || (b.currentSpeed < 0.25 && (stationOccupied || nearestAheadGap <= safeGap + 1.2))) {
+            b.state = 'waiting_in_queue';
+          } else if (minAhead < slowDist) {
             b.state = 'approaching';
-            speedMult = Math.max(0.24, minAhead / slowDist);
+          } else if (b.lastDepartedStationId && minAhead > total - 18) {
+            b.state = 'departing';
           } else {
             b.state = 'driving';
           }
 
-          b.currentSpeed = b.baseSpeed * speedMult;
           const stepDist = b.currentSpeed * dt;
 
-          const stationOccupied = this.fleetData.some((other) => other !== b && other.atStationId === bestStop.stationId);
           if (minAhead <= stepDist + 0.9 && bestStop.stationId !== b.lastDepartedStationId && !stationOccupied) {
-            // Arrived at station! Stop smoothly at the boarding bay (only 1 bus per bay)
             b.dist = bestStop.dist;
             b.atStationId = bestStop.stationId;
             b.dwellRemaining = b.dwellSec;
             b.currentSpeed = 0;
-            b.state = 'waiting';
-            b.doorsOpen = 0.2;
-          } else {
+            b.queueDelaySec = 0;
+            b.state = bestStop.stationId === 'bus-stop-stadium' ? 'dropping_off' : 'boarding';
+            b.doorsOpen = 0.25;
+          } else if (stepDist > 0) {
             b.dist = (b.dist + stepDist) % total;
-            if (minAhead > 8.0) b.lastDepartedStationId = null;
+            if (minAhead > 10.0) b.lastDepartedStationId = null;
           }
 
           const s = samplePolyline(rt.poly, b.dist);
-          b.x = s.x; b.y = s.y; b.z = s.z;
-          b.heading = Math.atan2(s.dx, s.dz);
+          const lane = b.laneOffset || 0;
+          const curbBlend = minAhead < 14 ? Math.max(0, minAhead / 14) : 1.0;
+          const effLane = lane * curbBlend;
+          const nx = -s.dz;
+          const nz = s.dx;
+          b.x = s.x + nx * effLane;
+          b.y = s.y;
+          b.z = s.z + nz * effLane;
+
+          // Smooth natural corner heading interpolation
+          const targetHeading = Math.atan2(s.dx, s.dz);
+          let dH = targetHeading - b.heading;
+          while (dH > Math.PI) dH -= Math.PI * 2;
+          while (dH < -Math.PI) dH += Math.PI * 2;
+          b.heading += dH * Math.min(1, dt * 7.5);
+
           b.wheelAngle += stepDist * 1.4;
-          b.etaToNextSec = Math.max(0, Math.round(minAhead / b.baseSpeed));
+          b.etaToNextSec = Math.max(0, Math.round((minAhead / Math.max(2.5, b.baseSpeed)) + (b.queueDelaySec || 0)));
         }
       }
     }
 
-    // Calculate deterministic live arrivals for any bus shelter from actual bus distance, speed & dwell times
+    // Calculate deterministic live arrivals for any bus shelter synchronized with queue delays & dwell times
     getStationArrivals(stationId, limit = 3) {
       const stInfo = BUS_SIM_CONFIG.stations[stationId] || BUS_SIM_CONFIG.stations['bus-stop-p4f'];
       const results = [];
+      const bayOccupier = this.fleetData.find((x) => x.atStationId === stInfo.id);
+      const bayClearDelay = bayOccupier ? Math.ceil(bayOccupier.dwellRemaining + 4) : 0;
 
       for (const b of this.fleetData) {
         const rt = this.busRoutes[b.routeId];
@@ -801,7 +914,6 @@
         } else {
           const total = rt.poly.total;
           const distAhead = (targetStop.dist - b.dist + total) % total;
-          // Count intermediate stops between current dist and targetStop for accurate dwell time
           let interDwell = 0;
           for (const inter of rt.stopDists) {
             if (inter.stationId === stInfo.id) continue;
@@ -810,7 +922,8 @@
               interDwell += b.dwellSec;
             }
           }
-          etaSec = Math.max(1, Math.round(b.dwellRemaining + (distAhead / b.baseSpeed) + interDwell));
+          const rawEta = Math.round(b.dwellRemaining + (b.queueDelaySec || 0) + (distAhead / b.baseSpeed) + interDwell);
+          etaSec = Math.max(bayClearDelay > 0 ? bayClearDelay : 2, rawEta);
         }
 
         results.push({
@@ -839,7 +952,7 @@
           cleaned.push(item);
           lastEta = 0;
         } else {
-          const minGap = cleaned.length === 0 ? 18 : 82;
+          const minGap = cleaned.length === 0 ? Math.max(18, bayClearDelay) : 32;
           const adjEta = Math.max(item.etaSec, lastEta + minGap);
           cleaned.push({ ...item, etaSec: adjEta, arrived: false });
           lastEta = adjEta;
@@ -1184,6 +1297,59 @@
         this.stationBoards[st.id] = { grp, canvas, ctx, tex };
       });
       this._updateStationBoards();
+      this._buildBuildingExteriorSigns();
+    }
+
+    // Large, clearly visible 3D exterior architectural signs for Building 54 and Building 60
+    _buildBuildingExteriorSigns() {
+      if (this._bldgSignsBuilt || !this.scene) return;
+      this._bldgSignsBuilt = true;
+      const specs = [
+        { code: 'B54', subAr: 'مبنى 54 · استلام الزي والتجمع', subEn: 'BUILDING 54 · GOWN & GATHERING', pos: [79.2, 10.6, -14.0], rotY: -Math.PI * 0.5, id: 'b54' },
+        { code: 'B60', subAr: 'مبنى 60 · استلام الزي والتجمع', subEn: 'BUILDING 60 · GOWN & GATHERING', pos: [78.4, 9.6, 35.5], rotY: -Math.PI * 0.5, id: 'b60' }
+      ];
+      specs.forEach((sp) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512; canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#062112';
+        ctx.fillRect(0, 0, 512, 256);
+        ctx.strokeStyle = '#a3f038';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(8, 8, 496, 240);
+        ctx.fillStyle = '#a3f038';
+        ctx.font = '900 116px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sp.code, 256, 106);
+        ctx.fillStyle = '#e8ffbe';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(sp.subEn, 256, 202);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        const grp = new THREE.Group();
+        grp.position.set(sp.pos[0], sp.pos[1], sp.pos[2]);
+        grp.rotation.y = sp.rotY;
+        grp.userData.landmarkId = sp.id;
+
+        const frame = new THREE.Mesh(
+          new THREE.BoxGeometry(8.6, 4.3, 0.36),
+          new THREE.MeshStandardMaterial({ color: 0x0a2e1a, roughness: 0.35, metalness: 0.4 })
+        );
+        grp.add(frame);
+
+        const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+        const front = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 3.95), faceMat);
+        front.position.z = 0.2;
+        grp.add(front);
+        const back = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 3.95), faceMat);
+        back.rotation.y = Math.PI;
+        back.position.z = -0.2;
+        grp.add(back);
+
+        this.scene.add(grp);
+      });
     }
 
     _updateStationBoards() {
