@@ -358,7 +358,9 @@
       this.rafId = null;
 
       // Orbit / camera state
-      this.camMode = 'orbit'; // 'orbit' | 'topdown' | 'follow' | 'fpv-seat' | 'explore'
+      this.camMode = 'orbit';
+      this.manualControlsEnabled = true;
+      this._pendingSim = null; // 'orbit' | 'topdown' | 'follow' | 'fpv-seat' | 'explore'
       this.orbitYaw = 0.62;
       this.orbitPitch = 0.54;
       this.orbitDist = 78;
@@ -658,6 +660,11 @@
           this.loading = false;
           this.loaded = true;
           if (this.onLoadComplete) this.onLoadComplete();
+          if (this._pendingSim) {
+            const ps = this._pendingSim;
+            this._pendingSim = null;
+            this.startSimulation(ps.type, ps.profile, ps.callbacks);
+          }
         },
         (xhr) => {
           const pct = xhr.total ? Math.min(100, Math.round((xhr.loaded / xhr.total) * 100)) : 50;
@@ -675,6 +682,9 @@
     mountTo(containerEl, opts = {}) {
       if (!containerEl) return false;
       if (!this.initCore()) return false;
+      this.stopSimulation();
+      this._pendingSim = null;
+      this.manualControlsEnabled = (opts.manualControls !== false);
       if (this._resizeObserver) {
         this._resizeObserver.disconnect();
         this._resizeObserver = null;
@@ -941,6 +951,10 @@
 
     // ==================== INTERACTIVE SIMULATIONS ====================
     startSimulation(type, profile, callbacks = {}) {
+      if (!this.loaded) {
+        this._pendingSim = { type, profile, callbacks };
+        return;
+      }
       this.activeProfile = profile;
       this.sim.active = true;
       this.sim.type = type;
@@ -1308,6 +1322,7 @@
       dom.addEventListener('contextmenu', (e) => e.preventDefault());
 
       dom.addEventListener('pointerdown', (e) => {
+        if (!this.manualControlsEnabled && this.camMode !== 'explore') return;
         if (e.pointerType === 'touch') return;
         dragging = true;
         isPan = (e.button === 2 || e.shiftKey);
@@ -1367,13 +1382,14 @@
       });
 
       dom.addEventListener('wheel', (e) => {
-        if (this.camMode === 'explore') return;
+        if (!this.manualControlsEnabled || this.camMode === 'explore') return;
         e.preventDefault();
         this.zoom(e.deltaY * 0.045);
       }, { passive: false });
 
       // Mobile Touch: 1-finger orbit/look, 2-finger pinch-zoom
       dom.addEventListener('touchstart', (e) => {
+        if (!this.manualControlsEnabled && this.camMode !== 'explore') return;
         if (e.touches.length === 1) {
           dragging = true; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
         } else if (e.touches.length === 2) {

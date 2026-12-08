@@ -1,7 +1,7 @@
 /* ==========================================================================
-   KFUPath V9 — Interactive 3D Stations (5–11), Mini Visual Hints,
-   12-Stage Graduation Journey, GeoGuessr Explore & 11/11 Final Celebration
-   Zero emojis — 100% professional SVG icons, full AR RTL & EN LTR support.
+   KFUPath V10 — Automatic Cinematic 3D Station Demonstrations (Stations 5–10),
+   Visual Station 11 (3 Illustrated Experiences), 12-Stage Graduation Journey,
+   GeoGuessr Exploration & 11/11 Final Celebration
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -21,59 +21,43 @@
     activeTimers = [];
   }
 
-  // ==================== SHARED EMBEDDED 3D VIEWER SHELL (V9 FULL-WIDTH) ====================
-  function create3DViewerShell(host, opts) {
+  // ==================== AUTOMATIC CINEMATIC 3D STATION VIEWER (ONLY 3 CONTROLS: PLAY/PAUSE, REPLAY, FULLSCREEN) ====================
+  function createAutoCinematicViewer(host, opts) {
     const id = 'k3d-' + Math.random().toString(36).slice(2, 7);
-    const hintHtml = opts.hintHtml || '';
     host.innerHTML = `
       <div class="k3d-station-wrap">
-        <div class="k3d-brief-grid">
-          <div class="k3d-brief-item"><span class="k3d-brief-lbl">${t('ماذا أفعل؟', 'What to do')}</span><strong>${esc(opts.what)}</strong></div>
-          <div class="k3d-brief-item"><span class="k3d-brief-lbl">${t('أين أذهب؟', 'Where to go')}</span><strong>${esc(opts.where)}</strong></div>
-          <div class="k3d-brief-item"><span class="k3d-brief-lbl">${t('متى أذهب؟', 'When to go')}</span><strong>${esc(opts.when)}</strong></div>
-          ${opts.bring ? `<div class="k3d-brief-item"><span class="k3d-brief-lbl">${t('ماذا أحضر؟', 'What to bring')}</span><strong>${esc(opts.bring)}</strong></div>` : ''}
+        <div class="v10-compact-facts">
+          <div class="v10-fact-chip"><span>${t('الموقع', 'Where')}</span><strong>${esc(opts.where)}</strong></div>
+          <div class="v10-fact-chip"><span>${t('الموعد', 'When')}</span><strong>${esc(opts.when)}</strong></div>
+          ${opts.bring ? `<div class="v10-fact-chip"><span>${t('المتطلب', 'Bring')}</span><strong>${esc(opts.bring)}</strong></div>` : ''}
         </div>
 
-        ${hintHtml}
+        ${opts.hintHtml || ''}
 
-        <div class="k3d-action-bar">
-          <button type="button" class="btn btn-primary" id="${id}-primary">${ico(opts.primaryIcon || 'play')}<span>${esc(opts.primaryLabel)}</span></button>
-          <button type="button" class="btn btn-lime" id="${id}-showme">${ico('pin')}<span>${esc(opts.showMeLabel || t('أرني الموقع', 'Show Me'))}</span></button>
-          <button type="button" class="btn" id="${id}-showpath">${ico('route')}<span>${t('عرض المسار', 'Show Path')}</span></button>
-          <button type="button" class="btn" id="${id}-hidepath" hidden>${ico('close')}<span>${t('إخفاء المسار', 'Hide Path')}</span></button>
-          <button type="button" class="btn" id="${id}-explore">${ico('explore')}<span>${t('استكشاف حر', 'Explore 3D')}</span></button>
-        </div>
-
-        <div class="k3d-viewport-box" id="${id}-box">
+        <div class="k3d-viewport-box v10-auto-box" id="${id}-box">
           <div class="k3d-canvas-host" id="${id}-canvas"></div>
           <div class="k3d-labels-layer" id="${id}-labels"></div>
           <div class="k3d-loader" id="${id}-loader">
             <div class="glb-spinner"></div>
-            <span id="${id}-loadtxt">${t('جاري تحميل نموذج الحرم 3D (GLB)...', 'Loading 3D Campus GLB...')}</span>
+            <span id="${id}-loadtxt">${t('جاري تحميل المشهد ثلاثي الأبعاد...', 'Loading 3D Campus Scene...')}</span>
           </div>
           <div class="k3d-fallback" id="${id}-fallback" hidden>
-            <strong>${t('عرض بديل ثنائي الأبعاد (تعذر تفعيل WebGL)', '2D Fallback View (WebGL Unavailable)')}</strong>
-            <p>${esc(opts.where)} — ${esc(opts.what)}</p>
+            <strong>${t('عرض بديل ثنائي الأبعاد', '2D Fallback View')}</strong>
+            <p>${esc(opts.where)}</p>
           </div>
 
-          <div class="k3d-cam-toolbar">
-            <button type="button" class="k3d-tool-btn" id="${id}-iso" title="${t('منظور 3D', '3D Isometric')}">3D</button>
-            <button type="button" class="k3d-tool-btn" id="${id}-top" title="${t('منظور علوي', 'Top-Down')}">2D</button>
-            <button type="button" class="k3d-tool-btn" id="${id}-zin" title="${t('تكبير', 'Zoom In')}">+</button>
-            <button type="button" class="k3d-tool-btn" id="${id}-zout" title="${t('تصغير', 'Zoom Out')}">−</button>
-            <button type="button" class="k3d-tool-btn" id="${id}-rst" title="${t('إعادة الكاميرا', 'Reset')}">${ico('restart')}</button>
-            <button type="button" class="k3d-tool-btn" id="${id}-fs" title="${t('ملء الشاشة', 'Fullscreen')}">${ico('expand')}</button>
+          <div class="v10-cinematic-badge">
+            <span class="v10-live-dot"></span>
+            <span>${esc(opts.sceneBadge || t('عرض تلقائي 3D', 'Automatic 3D Preview'))}</span>
           </div>
 
-          <div class="k3d-info-pill" id="${id}-info" hidden></div>
-
-          <div class="k3d-sim-bar" id="${id}-simbar" hidden>
-            <span class="k3d-sim-msg" id="${id}-simmsg"></span>
+          <div class="k3d-sim-bar">
+            <span class="k3d-sim-msg" id="${id}-simmsg">${esc(opts.initialMsg || '')}</span>
             <div class="k3d-sim-btns">
-              <button type="button" class="btn btn-primary btn-sm" id="${id}-play">${ico('pause')}</button>
-              <button type="button" class="btn btn-sm" id="${id}-restart">${ico('restart')}</button>
-              <button type="button" class="btn btn-sm" id="${id}-spd">1x</button>
-              ${opts.extraSimBtn ? `<button type="button" class="btn btn-lime btn-sm" id="${id}-extrasim">${ico('eye')}<span>${esc(opts.extraSimBtn)}</span></button>` : ''}
+              <button type="button" class="btn btn-primary btn-sm" id="${id}-play" title="${t('إيقاف / تشغيل', 'Pause / Play')}">${ico('pause')}<span>${t('إيقاف', 'Pause')}</span></button>
+              <button type="button" class="btn btn-sm" id="${id}-replay" title="${t('إعادة العرض', 'Replay')}">${ico('restart')}<span>${t('إعادة', 'Replay')}</span></button>
+              ${opts.allowSpeed ? `<button type="button" class="btn btn-sm" id="${id}-spd">1x</button>` : ''}
+              <button type="button" class="btn btn-lime btn-sm" id="${id}-fs" title="${t('ملء الشاشة', 'Full Screen')}">${ico('expand')}<span>${t('ملء الشاشة', 'Full Screen')}</span></button>
             </div>
           </div>
         </div>
@@ -88,81 +72,79 @@
     const loaderEl = host.querySelector(`#${id}-loader`);
     const loadTxt = host.querySelector(`#${id}-loadtxt`);
     const fallbackEl = host.querySelector(`#${id}-fallback`);
-    const infoEl = host.querySelector(`#${id}-info`);
-    const simBar = host.querySelector(`#${id}-simbar`);
     const simMsg = host.querySelector(`#${id}-simmsg`);
-    const hidePathBtn = host.querySelector(`#${id}-hidepath`);
     const playBtn = host.querySelector(`#${id}-play`);
+    const replayBtn = host.querySelector(`#${id}-replay`);
     const spdBtn = host.querySelector(`#${id}-spd`);
 
-    function showInfo(title, desc) {
-      infoEl.innerHTML = `<strong>${esc(title)}</strong><span>${esc(desc)}</span>`;
-      infoEl.hidden = false;
+    function syncPlayBtn(playing) {
+      playBtn.innerHTML = playing
+        ? `${ico('pause')}<span>${t('إيقاف', 'Pause')}</span>`
+        : `${ico('play')}<span>${t('تشغيل', 'Play')}</span>`;
+    }
+
+    function launchAutoSim() {
+      eng.setSpeed(1.0);
+      if (spdBtn) spdBtn.textContent = '1x';
+      eng.startSimulation(opts.simType, opts.profile, {
+        onUpdate: (info) => {
+          if (opts.onStepMessage) simMsg.textContent = opts.onStepMessage(info.t);
+          if (opts.onCustomUpdate) opts.onCustomUpdate(info);
+        },
+        onComplete: () => {
+          syncPlayBtn(false);
+          if (opts.onComplete) opts.onComplete();
+        }
+      });
+      syncPlayBtn(true);
     }
 
     const ok = eng.mountTo(canvasHost, {
       labelsEl: labelsHost,
-      showLabels: true,
-      visibleLandmarks: opts.visibleLandmarks || null,
+      showLabels: false,
+      manualControls: false, // V10 Req #6: Disable manual orbit/drag/zoom inside automatic station demonstrations!
       onLoadProgress: (pct) => {
-        if (loadTxt) loadTxt.textContent = t(`جاري تحميل نموذج الحرم 3D (GLB)... ${pct}%`, `Loading 3D Campus GLB... ${pct}%`);
+        if (loadTxt) loadTxt.textContent = t(`جاري تحميل نموذج الحرم 3D... ${pct}%`, `Loading 3D Campus... ${pct}%`);
       },
       onLoadComplete: () => {
         if (loaderEl) loaderEl.hidden = true;
-        if (opts.onReady) opts.onReady();
       },
       onLoadFail: () => {
         if (loaderEl) loaderEl.hidden = true;
         if (fallbackEl) fallbackEl.hidden = false;
-      },
-      onSelectLandmark: (lm) => {
-        showInfo(isAr() ? lm.ar : lm.en, isAr() ? lm.info_ar : lm.info_en);
       }
     });
+
     if (!ok) {
       if (loaderEl) loaderEl.hidden = true;
       if (fallbackEl) fallbackEl.hidden = false;
+    } else {
+      // Automatically begin cinematic demonstration immediately!
+      launchAutoSim();
     }
 
-    host.querySelector(`#${id}-iso`).addEventListener('click', () => eng.setIsometricView());
-    host.querySelector(`#${id}-top`).addEventListener('click', () => eng.setTopDownView());
-    host.querySelector(`#${id}-zin`).addEventListener('click', () => eng.zoom(-14));
-    host.querySelector(`#${id}-zout`).addEventListener('click', () => eng.zoom(14));
-    host.querySelector(`#${id}-rst`).addEventListener('click', () => eng.resetCamera());
+    playBtn.addEventListener('click', () => {
+      const playing = eng.togglePlay();
+      syncPlayBtn(playing);
+    });
+    replayBtn.addEventListener('click', () => {
+      launchAutoSim();
+    });
+    if (spdBtn) {
+      spdBtn.addEventListener('click', () => {
+        const next = eng.sim.speed === 1 ? 2 : (eng.sim.speed === 2 ? 0.5 : 1);
+        eng.setSpeed(next);
+        spdBtn.textContent = `${next}x`;
+      });
+    }
     host.querySelector(`#${id}-fs`).addEventListener('click', () => {
       const box = host.querySelector(`#${id}-box`);
       if (!document.fullscreenElement && box.requestFullscreen) box.requestFullscreen();
       else if (document.exitFullscreen) document.exitFullscreen();
     });
-    host.querySelector(`#${id}-explore`).addEventListener('click', () => {
-      openExploreOverlay(opts.defaultLandmark || 'bus-stop-stadium');
-    });
-
-    playBtn.addEventListener('click', () => {
-      const playing = eng.togglePlay();
-      playBtn.innerHTML = playing ? ico('pause') : ico('play');
-    });
-    host.querySelector(`#${id}-restart`).addEventListener('click', () => {
-      eng.restartSimulation();
-      playBtn.innerHTML = ico('pause');
-    });
-    spdBtn.addEventListener('click', () => {
-      const next = eng.sim.speed === 1 ? 2 : (eng.sim.speed === 2 ? 0.5 : 1);
-      eng.setSpeed(next);
-      spdBtn.textContent = `${next}x`;
-    });
-    hidePathBtn.addEventListener('click', () => {
-      eng.stopSimulation();
-      simBar.hidden = true;
-      hidePathBtn.hidden = true;
-    });
 
     return {
-      id, eng, showInfo, simBar, simMsg, hidePathBtn, playBtn,
-      primaryBtn: host.querySelector(`#${id}-primary`),
-      showMeBtn: host.querySelector(`#${id}-showme`),
-      showPathBtn: host.querySelector(`#${id}-showpath`),
-      extraSimBtn: host.querySelector(`#${id}-extrasim`),
+      eng, simMsg, launchAutoSim,
       extraPanel: host.querySelector(`#${id}-extra`),
       destroy: () => {
         clearTimers();
@@ -171,46 +153,29 @@
     };
   }
 
-  // ==================== STATION 5: REHEARSAL EXPERIENCE ====================
+  // ==================== STATION 5: AUTOMATIC REHEARSAL EXPERIENCE ====================
   function mountStation5Rehearsal(host, profile, DATA) {
     const gBld = profile.gender === 'female' ? 'B60' : 'B54';
-    const gLm = profile.gender === 'female' ? 'b60' : 'b54';
     const rDate = (DATA.config && DATA.config.ceremony && DATA.config.ceremony.rehearsal_date) || '2027-04-14';
-    const ui = create3DViewerShell(host, {
-      what: t('المشاركة في البروفة الرسمية ومعرفة مسار الدخول والجلوس', 'Attend official rehearsal and preview entry & seating'),
-      where: t(`نقطة التجمع (${gBld}) ← البوابة الشرقية 3 ← قطاع ${profile.college_code}`, `Gathering (${gBld}) → East Gate 3 → ${profile.college_code} Block`),
-      when: t(`${rDate} • 05:00 مساءً`, `${rDate} • 5:00 PM`),
-      bring: t('البطاقة الجامعية + الزي المعتمد', 'KFUPM ID + Rehearsal Attire'),
-      primaryLabel: t('عِش تجربة البروفة', 'Experience the Rehearsal'),
-      primaryIcon: 'play',
-      defaultLandmark: gLm,
-      visibleLandmarks: [gLm, 'gate-3', 'stadium-b36'],
-      onReady: () => ui.eng.showLandmark(gLm, { instant: true })
-    });
-
-    ui.showMeBtn.addEventListener('click', () => ui.eng.showLandmark(gLm));
-    ui.showPathBtn.addEventListener('click', () => {
-      ui.eng.showPath('rehearsal', profile);
-      ui.hidePathBtn.hidden = false;
-      ui.showInfo(t('مسار البروفة', 'Rehearsal Route'), t(`من نقطة التجمع (${gBld}) عبر البوابة 3 إلى قطاع ${profile.college_code}`, `From ${gBld} through Gate 3 to ${profile.college_code} block`));
-    });
-    ui.primaryBtn.addEventListener('click', () => {
-      ui.simBar.hidden = false;
-      ui.hidePathBtn.hidden = false;
-      ui.playBtn.innerHTML = ico('pause');
-      ui.eng.startSimulation('rehearsal', profile, {
-        onUpdate: ({ t: u }) => {
-          ui.simMsg.textContent = u < 0.35
-            ? t('التوجه من نقطة التجمع إلى بوابة الاستاد الشرقية 3...', 'Walking from gathering area to Stadium East Gate 3...')
-            : (u < 0.75 ? t('الدخول عبر الممر المفتوح للبوابة 3 إلى أرض الملعب...', 'Entering open Gate 3 passageway into the stadium...')
-              : t(`الوصول إلى قطاع كلية ${profile.college_code} والتدريب على الجلوس.`, `Arriving at ${profile.college_code} seating block.`));
-        }
-      });
+    const ui = createAutoCinematicViewer(host, {
+      profile,
+      simType: 'rehearsal',
+      sceneBadge: t('عرض تلقائي: ليلة البروفة', 'Auto Preview: Rehearsal Night'),
+      where: t(`التجمع (${gBld}) ← البوابة الشرقية 3 ← قطاع ${profile.college_code}`, `Gathering (${gBld}) → East Gate 3 → ${profile.college_code} Block`),
+      when: t(`${rDate} • الوصول 04:30 م • بدء البروفة 05:00 م`, `${rDate} • Arrive 4:30 PM • Rehearsal 5:00 PM`),
+      bring: t('البطاقة الجامعية', 'KFUPM Student ID'),
+      initialMsg: t(`1. الوصول إلى نقطة التجمع (${gBld})...`, `1. Arriving at gathering zone (${gBld})...`),
+      onStepMessage: (u) => {
+        if (u < 0.25) return t(`1. التجمع والاصطفاف عند ${gBld}`, `1. Gathering & lineup at ${gBld}`);
+        if (u < 0.52) return t('2. التوجه مشياً نحو بوابة الاستاد الشرقية 3', '2. Walking toward Stadium East Gate 3');
+        if (u < 0.78) return t('3. الدخول عبر الفتحة المعمارية المفتوحة للبوابة 3', '3. Entering through open Gate 3 passageway');
+        return t(`4. الوصول إلى قطاع كلية ${profile.college_code} داخل الملعب`, `4. Arriving at ${profile.college_code} seating section`);
+      }
     });
     return { destroy: ui.destroy };
   }
 
-  // ==================== STATION 6: INTERACTIVE PARKING + SMARTPARK ====================
+  // ==================== STATION 6: AUTOMATIC PARKING DEMONSTRATION ====================
   function mountStation6Parking(host, profile, DATA) {
     const parkType = global.getGraduateParkingType(profile);
     const isOutdoor = parkType === 'parking-outdoor';
@@ -221,394 +186,242 @@
       ? t('بوابة الجامعة (جهة المواقف)', 'KFUPM Entrance (Parking Side)')
       : t('بوابة الجامعة (جهة الجبل)', 'KFUPM Entrance (Mountain Side)');
 
-    const ui = create3DViewerShell(host, {
-      what: t('القيادة من بوابة الجامعة إلى الموقف المخصص وحفظ الموقع للعودة', 'Drive from KFUPM entrance to your assigned parking & save ReturnPath'),
+    const ui = createAutoCinematicViewer(host, {
+      profile,
+      simType: 'parking-drive',
+      sceneBadge: t('عرض تلقائي: الدخول والموقف', 'Auto Preview: Campus Entry & Parking'),
       where: `${univGate} → ${parkName}`,
       when: t('يوم الحفل • 04:30 – 05:30 مساءً', 'Ceremony Day • 4:30 – 5:30 PM'),
-      bring: t('البطاقة الجامعية / تصريح الدخول', 'KFUPM ID / Parking Pass'),
-      primaryLabel: t('ابدأ محاكاة القيادة والموقف', 'Start Parking Simulation'),
-      primaryIcon: 'car',
-      showMeLabel: t('أرني موقفي', 'Show My Parking'),
+      bring: t('البطاقة الجامعية', 'KFUPM ID'),
       hintHtml: global.renderStationVisualHint ? global.renderStationVisualHint(6, profile, isAr()) : '',
-      defaultLandmark: parkType,
-      visibleLandmarks: [parkType, isOutdoor ? 'univ-entrance-parking' : 'univ-entrance-mountain', isOutdoor ? 'bus-stop-p2' : 'bus-stop-p4f'],
-      onReady: () => ui.eng.showLandmark(parkType, { instant: true })
-    });
-
-    ui.showMeBtn.addEventListener('click', () => ui.eng.showLandmark(parkType));
-    ui.showPathBtn.addEventListener('click', () => {
-      ui.eng.showPath('parking-drive', profile);
-      ui.hidePathBtn.hidden = false;
-      ui.showInfo(t('مسار السيارة إلى الموقف', 'Vehicle Route to Parking'), `${univGate} → ${parkName}`);
-    });
-    ui.primaryBtn.addEventListener('click', () => {
-      ui.simBar.hidden = false;
-      ui.hidePathBtn.hidden = false;
-      ui.playBtn.innerHTML = ico('pause');
-      ui.eng.startSimulation('parking-drive', profile, {
-        onUpdate: ({ t: u }) => {
-          ui.simMsg.textContent = u < 0.3
-            ? t('عبور بوابة جامعة الملك فهد للبترول والمعادن بالسيارة...', 'Driving beneath the iconic KFUPM University Entrance...')
-            : (u < 0.82 ? t(`القيادة عبر الشوارع نحو ${parkName}...`, `Driving along campus boulevards to ${parkName}...`)
-              : t('إيقاف السيارة ونزول الخريج باتجاه محطة الحافلة.', 'Car parked — graduate exiting vehicle toward bus shelter.'));
-        }
-      });
+      initialMsg: t('1. دخول بوابة جامعة الملك فهد للبترول والمعادن...', '1. Entering KFUPM University Gate...'),
+      onStepMessage: (u) => {
+        if (u < 0.28) return t(`1. عبور ${univGate} بالسيارة`, `1. Driving beneath ${univGate}`);
+        if (u < 0.80) return t(`2. القيادة عبر شوارع الحرم نحو ${parkName}`, `2. Driving along campus roads to ${parkName}`);
+        return t('3. إيقاف السيارة ونزول الخريج باتجاه محطة الحافلة', '3. Car parked — graduate exiting toward bus shelter');
+      }
     });
 
     const lots = (DATA.parking || []).slice(0, 4);
     ui.extraPanel.innerHTML = `
-      <div class="k3d-sub-row">
-        <div class="k3d-floor-pills">
-          <span class="k3d-mini-lbl">${t('معاينة طوابق الموقف 3D:', 'Inspect 3D Parking Floors:')}</span>
-          <button type="button" class="chip" data-pk="parking-4f">${t('مبنى 4 أدوار', '4-Floor Bldg')}</button>
-          <button type="button" class="chip" data-fl="1">${t('الدور 1', 'Floor 1')}</button>
-          <button type="button" class="chip" data-fl="2">${t('الدور 2', 'Floor 2')}</button>
-          <button type="button" class="chip" data-fl="3">${t('الدور 3', 'Floor 3')}</button>
-          <button type="button" class="chip" data-fl="4">${t('الدور 4', 'Floor 4')}</button>
-          <button type="button" class="chip" data-pk="parking-outdoor">${t('المواقف الخارجية P2', 'Outdoor Lot P2')}</button>
-          <button type="button" class="btn btn-lime btn-sm" id="v9-save-returnpath">${ico('pin')}<span>${t('حفظ الموقف (ReturnPath)', 'Save Spot (ReturnPath)')}</span></button>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <div class="k3d-smartpark-grid" style="flex:1;">
+          ${lots.map((lot) => {
+            const pct = Math.round((lot.initial_ratio || 0.58) * 100);
+            const avail = Math.max(20, Math.round((lot.capacity || 800) * (1 - (lot.initial_ratio || 0.58))));
+            return `<div class="k3d-sp-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="color:${lot.color};">${esc(isAr() ? lot.name_ar : lot.name_en)} (${esc(lot.code)})</strong>
+                <span class="badge badge-lime">${pct}%</span>
+              </div>
+              <div style="font-size:0.78rem;color:var(--text-2);margin-top:4px;">${t('متاح (محاكاة):', 'Available (Sim):')} <strong>${avail}</strong> • ${t('البديل:', 'Alt:')} ${esc(lot.alt || 'P2')}</div>
+            </div>`;
+          }).join('')}
         </div>
+        <button type="button" class="btn btn-lime" id="v10-save-rp">${ico('pin')}<span>${t('حفظ الموقف (ReturnPath)', 'Save Spot (ReturnPath)')}</span></button>
       </div>
-      <div class="k3d-smartpark-grid">
-        ${lots.map((lot) => {
-          const pct = Math.round((lot.initial_ratio || 0.58) * 100);
-          const avail = Math.max(20, Math.round((lot.capacity || 800) * (1 - (lot.initial_ratio || 0.58))));
-          return `<div class="k3d-sp-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong style="color:${lot.color};">${esc(isAr() ? lot.name_ar : lot.name_en)} (${esc(lot.code)})</strong>
-              <span class="badge badge-lime">${pct}%</span>
-            </div>
-            <div style="font-size:0.78rem;color:var(--text-2);margin-top:4px;">
-              ${t('متاح (محاكاة):', 'Available (Sim):')} <strong>${avail}</strong> / ${lot.capacity} • ${t('البديل:', 'Alt:')} ${esc(lot.alt || 'P2')}
-            </div>
-          </div>`;
-        }).join('')}
-      </div>
-      <p class="k3d-sim-disclaimer">${t('ملاحظة: نسب إشغال SmartPark وأعداد المواقف المتاحة بيانات تشغيلية محاكاة.', 'Note: SmartPark occupancy and available space counts are simulated operational data.')}</p>
     `;
-
-    ui.extraPanel.querySelectorAll('[data-pk]').forEach((b) => {
-      b.addEventListener('click', () => ui.eng.showLandmark(b.dataset.pk));
+    ui.extraPanel.querySelector('#v10-save-rp').addEventListener('click', () => {
+      if (typeof global.saveKFUPathLot === 'function') global.saveKFUPathLot(parkName);
+      if (typeof global.showToast === 'function') global.showToast(t(`تم حفظ موقع سيارتك: ${parkName}`, `Saved ReturnPath: ${parkName}`));
     });
-    ui.extraPanel.querySelectorAll('[data-fl]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const fl = Number(b.dataset.fl);
-        ui.eng.inspectParkingFloor(fl);
-        ui.showInfo(t(`مبنى المواقف — الدور ${fl}`, `4-Floor Parking — Level ${fl}`), t('اسحب للتدوير ومعاينة طابق الموقف.', 'Drag to orbit and inspect this floor.'));
-      });
-    });
-    const saveRp = ui.extraPanel.querySelector('#v9-save-returnpath');
-    if (saveRp) {
-      saveRp.addEventListener('click', () => {
-        if (typeof global.saveKFUPathLot === 'function') global.saveKFUPathLot(parkName);
-        ui.showInfo(t('تم حفظ موقع سيارتك', 'ReturnPath Saved'), parkName);
-      });
-    }
 
     return { destroy: ui.destroy };
   }
 
-  // ==================== STATION 7: SHUTTLE BUSES (CLEAN FOCUSED CARD) ====================
+  // ==================== STATION 7: AUTOMATIC SHUTTLE BUS DEMONSTRATION ====================
   function mountStation7Shuttle(host, profile) {
     const isOutdoor = global.getGraduateParkingType(profile) === 'parking-outdoor';
-    const shelterId = isOutdoor ? 'bus-stop-p2' : 'bus-stop-p4f';
     const shelterName = isOutdoor
       ? t('محطة الحافلات 2 (المواقف P2)', 'Bus Shelter 2 (Outdoor P2)')
       : t('محطة الحافلات 1 (مبنى 59)', 'Bus Shelter 1 (4F Parking)');
 
-    const ui = create3DViewerShell(host, {
-      what: t('المشي لمحطة الانتظار المكيفة وركوب الحافلة الترددية نحو الاستاد', 'Walk to your glass bus shelter and board the shuttle to the Stadium'),
-      where: `${shelterName} → ${t('محطة الاستاد الشرقية (البوابة 3)', 'Stadium East Bus Hub (Gate 3)')}`,
-      when: t('خدمة متواصلة • 54 حافلة ترددية (محاكاة)', 'Continuous service • 54 simulated buses'),
-      primaryLabel: t('ابدأ محاكاة الحافلة الترددية', 'Start Shuttle Simulation'),
-      primaryIcon: 'bus',
+    const ui = createAutoCinematicViewer(host, {
+      profile,
+      simType: 'shuttle-ride',
+      sceneBadge: t('عرض تلقائي: الحافلة الترددية', 'Auto Preview: KFUPM Shuttle'),
+      where: `${shelterName} → ${t('محطة الاستاد الشرقية (البوابة 3)', 'Stadium East Hub (Gate 3)')}`,
+      when: t('حافلة كل 2–4 دقائق (محاكاة تشغيلية)', 'Bus every 2–4 mins (simulated)'),
       hintHtml: global.renderStationVisualHint ? global.renderStationVisualHint(7, profile, isAr()) : '',
-      defaultLandmark: shelterId,
-      visibleLandmarks: [shelterId, 'bus-stop-stadium'],
-      onReady: () => ui.eng.showLandmark(shelterId, { instant: true })
+      initialMsg: t('1. المشي والانتظار عند محطة الحافلة المكيفة...', '1. Waiting at glass-enclosed bus shelter...'),
+      onStepMessage: (u) => {
+        if (u < 0.18) return t('1. الانتظار في المحطة المكيفة وصعود الحافلة', '1. Waiting at shelter & boarding shuttle');
+        if (u < 0.85) return t('2. انطلاق الحافلة عبر شارع الجامعة نحو الاستاد', '2. Shuttle riding along campus boulevard');
+        return t('3. الوصول والنزول في محطة الاستاد الشرقية (البوابة 3)', '3. Arrived & exiting at Stadium East Hub (Gate 3)');
+      }
     });
 
-    ui.showMeBtn.addEventListener('click', () => ui.eng.showLandmark(shelterId));
-    ui.showPathBtn.addEventListener('click', () => {
-      ui.eng.showPath('shuttle-ride', profile);
-      ui.hidePathBtn.hidden = false;
-      ui.showInfo(t('مسار الحافلة الترددية', 'Shuttle Bus Route'), `${shelterName} → ${t('محطة الاستاد الشرقية', 'Stadium East Hub')}`);
-    });
-    ui.primaryBtn.addEventListener('click', () => {
-      ui.simBar.hidden = false;
-      ui.hidePathBtn.hidden = false;
-      ui.playBtn.innerHTML = ico('pause');
-      ui.eng.startSimulation('shuttle-ride', profile, {
-        onUpdate: ({ t: u }) => {
-          ui.simMsg.textContent = u < 0.16
-            ? t('انتظار الحافلة داخل المحطة المكيفة وصعود الخريج...', 'Waiting at glass shelter & boarding KFUPM shuttle...')
-            : (u < 0.86 ? t('الحافلة تعبر شارع الجامعة نحو محطة الاستاد...', 'Shuttle traveling along campus boulevard to Stadium...')
-              : t('وصول الحافلة ونزول الخريج أمام البوابة الشرقية 3.', 'Arrived at Stadium East Hub — graduate exiting bus.'));
-        }
-      });
-    });
-
-    function renderFocusedBusCard() {
+    function renderBusCountdown() {
       const buses = ui.eng.getSimulatedBusSchedule(profile);
       const nextBus = buses[0];
       const mins = nextBus ? nextBus.etaMin : 2;
-      const countdownText = isAr()
+      const cd = isAr()
         ? (mins <= 1 ? 'الحافلة تصل خلال دقيقة واحدة' : (mins === 2 ? 'الحافلة تصل خلال دقيقتين' : `الحافلة تصل خلال ${mins} دقائق`))
         : `Bus arrives in ${mins} ${mins === 1 ? 'minute' : 'minutes'}`;
-
       ui.extraPanel.innerHTML = `
         <div class="v9-bus-spotlight">
-          <div class="v9-bus-main">
-            <span class="badge badge-lime">${ico('bus')} ${t('الحافلة الموصى بها', 'Next Recommended Bus')} • ${esc(nextBus ? nextBus.busId : 'GREEN-01')}</span>
-            <div class="v9-bus-countdown">${esc(countdownText)}</div>
-            <div style="font-size:0.82rem;color:var(--text-2);">
-              ${t('محطة الركوب:', 'Pickup:')} <strong>${esc(shelterName)}</strong> •
-              ${t('الوجهة:', 'Destination:')} <strong>${t('محطة الاستاد الشرقية (البوابة 3)', 'Stadium East Hub (Gate 3)')}</strong>
-            </div>
+          <div>
+            <span class="badge badge-lime">${ico('bus')} ${esc(nextBus ? nextBus.busId : 'GREEN-01')}</span>
+            <div class="v9-bus-countdown">${esc(cd)}</div>
           </div>
-          <div class="v9-bus-meta">
-            <span class="badge">${t('أسطول 54 حافلة • ساعة موحدة', '54-Bus Fleet • Shared Clock')}</span>
-            <p class="k3d-sim-disclaimer" style="margin-top:6px;">${t('بيانات تشغيلية محاكاة — يعرض المسار المخصص لك هنا لتقليل الازدحام البصري.', 'Simulated operational data — focused on your assigned bus line.')}</p>
+          <div style="text-align:end;">
+            <span class="badge">${t('أسطول 54 حافلة • محاكاة موحدة', '54-Bus Fleet • Shared Clock')}</span>
+            <div style="font-size:0.74rem;color:var(--text-3);margin-top:4px;">${t('بيانات تشغيلية محاكاة', 'Simulated operational data')}</div>
           </div>
         </div>
       `;
     }
-    renderFocusedBusCard();
-    activeTimers.push(setInterval(renderFocusedBusCard, 2000));
+    renderBusCountdown();
+    activeTimers.push(setInterval(renderBusCountdown, 2000));
 
     return { destroy: ui.destroy };
   }
 
-  // ==================== STATION 8: ROUTE TO STADIUM GATE ====================
+  // ==================== STATION 8: AUTOMATIC STADIUM GATE DEMONSTRATION ====================
   function mountStation8Gates(host, profile) {
-    const ui = create3DViewerShell(host, {
-      what: t('المشي من نقطة النزول والدخول عبر بوابة الاستاد المفتوحة', 'Walk from drop-off and enter through your open stadium gate'),
+    const ui = createAutoCinematicViewer(host, {
+      profile,
+      simType: 'gate-entry',
+      sceneBadge: t('عرض تلقائي: الدخول عبر البوابة 3', 'Auto Preview: Gate 3 Entry'),
       where: t('بوابة الاستاد 3 (الشرقية — الخريجون)', 'Stadium Gate 3 (East — Graduates)'),
       when: t('يوم الحفل • 06:00 – 07:00 مساءً', 'Ceremony Day • 6:00 – 7:00 PM'),
-      bring: t('بطاقة الخريج الرقمية (QR)', 'Graduate Digital Pass (QR)'),
-      primaryLabel: t('ابدأ محاكاة دخول البوابة 3', 'Start Gate 3 Entry Simulation'),
-      primaryIcon: 'gate',
+      bring: t('بطاقة الخريج الرقمية (QR)', 'Graduate Digital Pass'),
       hintHtml: global.renderStationVisualHint ? global.renderStationVisualHint(8, profile, isAr()) : '',
-      defaultLandmark: 'gate-3',
-      visibleLandmarks: ['bus-stop-stadium', 'gate-3', 'stadium-b36'],
-      onReady: () => ui.eng.showLandmark('gate-3', { instant: true })
-    });
-
-    ui.showMeBtn.addEventListener('click', () => ui.eng.showLandmark('gate-3'));
-    ui.showPathBtn.addEventListener('click', () => {
-      ui.eng.showPath('gate-entry', profile);
-      ui.hidePathBtn.hidden = false;
-      ui.showInfo(t('بوابة الاستاد 3 (الشرقية)', 'Stadium Gate 3 (East)'), t('ممر مشاة مفتوح بالكامل إلى أرض الملعب.', 'Open unobstructed pedestrian passageway into the stadium.'));
-    });
-    ui.primaryBtn.addEventListener('click', () => {
-      ui.simBar.hidden = false;
-      ui.hidePathBtn.hidden = false;
-      ui.playBtn.innerHTML = ico('pause');
-      ui.eng.startSimulation('gate-entry', profile, {
-        onUpdate: ({ t: u }) => {
-          ui.simMsg.textContent = u < 0.45
-            ? t('المشي على الرصيف باتجاه بوابة الاستاد الشرقية 3...', 'Walking along plaza toward Stadium East Gate 3...')
-            : t('عبور الممر المفتوح للبوابة 3 إلى داخل الاستاد.', 'Walking through open Gate 3 passageway into the stadium.');
-        }
-      });
+      initialMsg: t('1. التوجه من محطة الحافلات إلى البوابة الشرقية 3...', '1. Walking from bus hub to East Gate 3...'),
+      onStepMessage: (u) => {
+        if (u < 0.45) return t('1. المشي على الرصيف باتجاه بوابة الاستاد الشرقية 3', '1. Walking along plaza to Stadium East Gate 3');
+        return t('2. الدخول عبر الممر المفتوح للبوابة 3 إلى أرض الملعب', '2. Entering open Gate 3 passageway into stadium');
+      }
     });
 
     ui.extraPanel.innerHTML = `
       <div class="v9-gate-hero-strip">
         <div class="v9-gate-num-badge"><span>GATE</span><strong>3</strong></div>
-        <div style="flex:1;">
-          <strong>${t('البوابة الشرقية 3 — مخصصة للخريجين', 'East Gate 3 — Designated for Graduates')}</strong>
-          <div style="font-size:0.8rem;color:var(--text-2);">${t('بوابات الاستاد منفصلة تماماً عن بوابتي الجامعة الرئيسيتين.', 'Stadium gates are strictly separate from the two KFUPM university entrances.')}</div>
+        <div>
+          <strong>${t('البوابة الشرقية 3 — مدخل الخريجين المعتمد', 'East Gate 3 — Official Graduate Entrance')}</strong>
+          <div style="font-size:0.82rem;color:var(--text-2);">${t('ممر مشاة مفتوح بالكامل يوصلك مباشرة إلى أرض الملعب.', 'Open pedestrian passageway leading straight onto the stadium field.')}</div>
         </div>
       </div>
-      <div class="k3d-floor-pills">
-        <span class="k3d-mini-lbl">${t('معاينة بوابات الاستاد الـ 5:', 'Inspect 5 Stadium Gates:')}</span>
-        <button type="button" class="chip" data-gt="gate-1" data-rt="gate-1-entry">${t('بوابة 1 (الغربية)', 'Gate 1 (West)')}</button>
-        <button type="button" class="chip" data-gt="gate-2" data-rt="gate-2-entry">${t('بوابة 2 (الشمالية)', 'Gate 2 (North)')}</button>
-        <button type="button" class="chip" data-gt="gate-3" data-rt="gate-entry">${t('بوابة 3 (الشرقية — الخريجون)', 'Gate 3 (East — Graduates)')}</button>
-        <button type="button" class="chip" data-gt="gate-4" data-rt="gate-4-entry">${t('بوابة 4 (الجنوبية)', 'Gate 4 (South)')}</button>
-        <button type="button" class="chip" data-gt="gate-5" data-rt="gate-5-entry">${t('بوابة 5 (قابلة للتخصيص)', 'Gate 5 (Configurable)')}</button>
-      </div>
     `;
-    ui.extraPanel.querySelectorAll('[data-gt]').forEach((b) => {
-      b.addEventListener('click', () => {
-        ui.eng.showLandmark(b.dataset.gt);
-        ui.eng.showPath(b.dataset.rt, profile, { keepCamera: true });
-        ui.hidePathBtn.hidden = false;
-      });
-    });
-
     return { destroy: ui.destroy };
   }
 
-  // ==================== STATION 9: PERSONALIZED STADIUM SEATING ====================
+  // ==================== STATION 9: AUTOMATIC PERSONALIZED SEATING ====================
   function mountStation9Seating(host, profile) {
-    const theme = global.getCollegeTheme ? global.getCollegeTheme(profile.college_code) : { hex: '#A3F038', code: profile.college_code, ar: profile.college_ar, en: profile.college_en };
-    const genderAr = profile.gender === 'female' ? 'قطاع الطالبات (السجادة الوردية)' : 'قطاع الطلاب (السجادة الزرقاء)';
-    const genderEn = profile.gender === 'female' ? 'Female Section (Pink Carpet)' : 'Male Section (Blue Carpet)';
-    const seatMeta = t(
-      `${theme.ar} (${theme.code}) • ${genderAr} • قطاع ${profile.seating_section || 'A'} • صف ${profile.seating_row || '—'} • مقعد ${profile.seating_seat || '—'}`,
-      `${theme.en} (${theme.code}) • ${genderEn} • Zone ${profile.seating_section || 'A'} • Row ${profile.seating_row || '—'} • Seat ${profile.seating_seat || '—'}`
-    );
+    const theme = global.getCollegeTheme(profile.college_code);
+    const genderAr = profile.gender === 'female' ? 'قطاع الطالبات (الوردي)' : 'قطاع الطلاب (الأزرق)';
+    const genderEn = profile.gender === 'female' ? 'Female Section (Pink)' : 'Male Section (Blue)';
 
-    const ui = create3DViewerShell(host, {
-      what: t('التعرف على قطاع كليتك والجلوس في موقعك المواجه لمنصة KFUPath', 'Locate your college seating block and preview your stage view'),
-      where: seatMeta,
-      when: t('الجلوس قبل الحفل بـ 30 دقيقة (07:30 مساءً)', 'Be seated 30 mins before start (7:30 PM)'),
-      primaryLabel: t('اعثر على مقعدي (Find My Seat)', 'Find My Seat'),
-      primaryIcon: 'seat',
-      extraSimBtn: t('منظور المقعد باتجاه المنصة', 'First-Person Stage View'),
+    const ui = createAutoCinematicViewer(host, {
+      profile,
+      simType: 'find-seat',
+      sceneBadge: t(`عرض تلقائي: قطاع ${theme.code}`, `Auto Preview: ${theme.code} Seating`),
+      where: t(`${theme.ar} (${theme.code}) • ${genderAr} • صف ${profile.seating_row || '—'} • مقعد ${profile.seating_seat || '—'}`, `${theme.en} (${theme.code}) • ${genderEn} • Row ${profile.seating_row || '—'} • Seat ${profile.seating_seat || '—'}`),
+      when: t('الجلوس قبل الحفل بـ 30 دقيقة (07:30 مساءً)', 'Be seated by 7:30 PM'),
       hintHtml: global.renderStationVisualHint ? global.renderStationVisualHint(9, profile, isAr()) : '',
-      defaultLandmark: 'stadium-b36',
-      visibleLandmarks: ['stadium-b36', 'gate-3'],
-      onReady: () => {
-        ui.eng.highlightGraduateCollegeSeats(profile, { aerialFirst: true });
+      initialMsg: t('1. نظرة جوية على الاستاد ثم التحرك إلى قطاع كليتك...', '1. Stadium overview flying into your college block...'),
+      onStepMessage: (u) => {
+        if (u < 0.78) return t(`1. التوجه نحو قطاع ${theme.code} (${genderAr})`, `1. Walking to ${theme.code} block (${genderEn})`);
+        return t('2. الجلوس في قطاع كليتك مواجهاً لمنصة KFUPath الرئيسية', '2. Seated in your college block facing KFUPath Stage');
+      },
+      onComplete: () => {
+        // Finish with First-Person View facing the graduation stage!
+        ui.eng.highlightGraduateCollegeSeats(profile, { stageFirstPerson: true });
       }
     });
-
-    ui.showMeBtn.addEventListener('click', () => {
-      ui.eng.highlightGraduateCollegeSeats(profile, { aerialFirst: true });
-      ui.showInfo(t(`قطاع كلية ${theme.code}`, `${theme.code} College Block`), seatMeta);
-    });
-    ui.showPathBtn.addEventListener('click', () => {
-      ui.eng.highlightGraduateCollegeSeats(profile, { aerialFirst: false });
-      ui.eng.showPath('find-seat', profile);
-      ui.hidePathBtn.hidden = false;
-    });
-    ui.primaryBtn.addEventListener('click', () => {
-      ui.simBar.hidden = false;
-      ui.hidePathBtn.hidden = false;
-      ui.playBtn.innerHTML = ico('pause');
-      ui.eng.highlightGraduateCollegeSeats(profile, { aerialFirst: false });
-      ui.eng.startSimulation('find-seat', profile, {
-        onUpdate: ({ t: u }) => {
-          ui.simMsg.textContent = u < 0.85
-            ? t(`التوجه نحو قطاع ${theme.code} (${genderAr})...`, `Walking to ${theme.code} block (${genderEn})...`)
-            : t('وصلت إلى قطاع كليتك مواجهاً لشاشة KFUPath.', 'Arrived at your college block facing the KFUPath stage.');
-        }
-      });
-    });
-    if (ui.extraSimBtn) {
-      ui.extraSimBtn.addEventListener('click', () => {
-        ui.eng.stopSimulation();
-        ui.eng.highlightGraduateCollegeSeats(profile, { stageFirstPerson: true });
-        ui.showInfo(t('منظور المقعد باتجاه المنصة', 'First-Person Stage View'), t('تشاهد الآن منصة KFUPath الرئيسية من قطاع كليتك.', 'Viewing the KFUPath stage directly from your college block.'));
-      });
-    }
-
-    ui.extraPanel.innerHTML = `
-      <div class="k3d-seat-note">
-        <span class="badge" style="background:${theme.hex};color:${theme.textOn};border:none;">${esc(theme.code)}</span>
-        <strong>${esc(seatMeta)}</strong>
-      </div>
-      <p class="k3d-sim-disclaimer">${t('ملاحظة: يعتمد التمييز على التوزيع المعتمد لـ 24 قطاعاً؛ وموقع المقعد الفردي توضيحي داخل قطاع كليتك.', 'Note: College block highlighting matches the 24-block layout; individual chair position is illustrative.')}</p>
-    `;
-
     return { destroy: ui.destroy };
   }
 
-  // ==================== STATION 10: PROCESSION & LINEUP ====================
+  // ==================== STATION 10: AUTOMATIC GRADUATION PROCESSION ====================
   function mountStation10Procession(host, profile) {
-    let fpv = false;
-    const theme = global.getCollegeTheme ? global.getCollegeTheme(profile.college_code) : { hex: '#A3F038', code: profile.college_code };
-    const ui = create3DViewerShell(host, {
-      what: t('السير في مسيرة التخرج الرسمية نحو المنصة لاستلام الشهادة', 'March in the official graduation procession to the stage'),
-      where: t(`من قطاع ${theme.code} ← الممر المركزي ← منصة KFUPath ← البوابة 1`, `From ${theme.code} Block → Central Aisle → KFUPath Stage → Exit Gate 1`),
-      when: t(`ترتيبك الشخصي في الاصطفاف: #${profile.procession_order || 1}`, `Personal Lineup Order: #${profile.procession_order || 1}`),
-      primaryLabel: t('ابدأ محاكاة مسيرة التخرج', 'Start Procession Simulation'),
-      primaryIcon: 'stage',
-      extraSimBtn: t('تبديل المنظور (أول/ثالث)', 'Toggle 1st / 3rd Person'),
+    const theme = global.getCollegeTheme(profile.college_code);
+    const ui = createAutoCinematicViewer(host, {
+      profile,
+      simType: 'procession',
+      allowSpeed: true,
+      sceneBadge: t(`عرض تلقائي: مسيرة التخرج (#${profile.procession_order || 1})`, `Auto Preview: Procession (#${profile.procession_order || 1})`),
+      where: t(`قطاع ${theme.code} ← الممر المركزي ← منصة KFUPath ← بوابة 1`, `${theme.code} Block → Central Aisle → KFUPath Stage → Exit Gate 1`),
+      when: t(`ترتيبك في الاصطفاف: #${profile.procession_order || 1}`, `Personal Lineup Order: #${profile.procession_order || 1}`),
       hintHtml: global.renderStationVisualHint ? global.renderStationVisualHint(10, profile, isAr()) : '',
-      defaultLandmark: 'stadium-b36',
-      visibleLandmarks: ['stadium-b36', 'gate-1'],
-      onReady: () => ui.eng.highlightGraduateCollegeSeats(profile, { aerialFirst: false })
+      initialMsg: t(`1. الاصطفاف في قطاع ${theme.code} (#${profile.procession_order || 1})...`, `1. Lining up in ${theme.code} (#${profile.procession_order || 1})...`),
+      onStepMessage: (u) => {
+        if (u < 0.45) return t(`1. السير في المسيرة الرسمية نحو منصة KFUPath`, `1. Marching in official procession to KFUPath Stage`);
+        if (u < 0.68) return t('2. الوصول للمنصة واستلام شهادة التخرج والاحتفال!', '2. Stage arrival, certificate presentation & celebration!');
+        return t('3. الخروج المنظم للمسيرة باتجاه البوابة الغربية 1', '3. Exiting along the official route toward West Gate 1');
+      }
     });
-
-    ui.showMeBtn.addEventListener('click', () => ui.eng.flyTo(-21, 4, -14, 4, 14, -4));
-    ui.showPathBtn.addEventListener('click', () => {
-      ui.eng.showPath('procession', profile);
-      ui.hidePathBtn.hidden = false;
-      ui.showInfo(t('مسار المسيرة الرسمي', 'Official Procession Route'), t(`ترتيبك في اصطفاف ${theme.code}: #${profile.procession_order || 1}`, `Your ${theme.code} lineup order: #${profile.procession_order || 1}`));
-    });
-    ui.primaryBtn.addEventListener('click', () => {
-      ui.simBar.hidden = false;
-      ui.hidePathBtn.hidden = false;
-      ui.playBtn.innerHTML = ico('pause');
-      ui.eng.startSimulation('procession', profile, {
-        onUpdate: ({ t: u }) => {
-          ui.simMsg.textContent = u < 0.48
-            ? t(`انطلاق مسيرة كلية ${theme.code} نحو منصة KFUPath...`, `${theme.code} procession marching toward the KFUPath stage...`)
-            : (u < 0.68 ? t('لحظة الصعود أمام المنصة واستلام الشهادة — ألف مبروك!', 'Stage arrival & certificate presentation — Congratulations!')
-              : t('الخروج المنظم للمسيرة باتجاه البوابة الغربية 1...', 'Exiting smoothly toward West Gate 1...'));
-        }
-      });
-    });
-    if (ui.extraSimBtn) {
-      ui.extraSimBtn.addEventListener('click', () => {
-        fpv = !fpv;
-        ui.eng.camMode = fpv ? 'fpv-seat' : 'follow';
-      });
-    }
-
     return { destroy: ui.destroy };
   }
 
-  // ==================== STATION 11: AFTER THE CEREMONY (EMOTIONAL + GUEST RADAR) ====================
+  // ==================== STATION 11: THREE LARGE VISUAL POST-CEREMONY EXPERIENCES ====================
   function mountStation11AfterCeremony(host, profile, opts = {}) {
     const theme = global.getCollegeTheme(profile.college_code);
     const ar = isAr();
     const savedLot = opts.savedLot || t('مبنى المواقف 4 أدوار (P59)', '4-Floor Parking Building (P59)');
-    const g1Dist = 42, g2Dist = 68;
+    const all11Done = !!opts.all11Done;
+    const doneCount = Number(opts.doneCount || 0);
 
     host.innerHTML = `
-      <div class="v9-st11-grid">
-        <div class="v9-st11-char-card" style="border-color:${theme.border};">
-          <div class="v9-char-stage">
-            ${global.renderSaudiGraduateSVG(profile, { celebrating: true })}
+      <div class="v10-st11-trio">
+        <!-- 1. MEET YOUR GUESTS -->
+        <div class="v10-st11-panel">
+          <div class="v10-panel-head">
+            <span class="badge badge-lime">${ico('users')} ${t('1. لقاء ضيوفك', '1. Meet Your Guests')}</span>
+            <span style="font-size:0.78rem;color:var(--text-2);">${t('ساحة برج الجامعة', 'Water Tower Plaza')}</span>
           </div>
-          <div style="text-align:center;">
-            <span class="badge" style="background:${theme.hex};color:${theme.textOn};border:none;">${esc(theme.code)} • BATCH 57</span>
-            <h3 style="margin:8px 0 4px;font-size:1.3rem;">${ar ? 'ألف مبروك التخرج، ' : 'Congratulations, '}${esc(ar ? profile.name_ar : profile.name_en)}</h3>
-            <p style="margin:0;font-size:0.85rem;color:var(--text-2);">${esc(ar ? theme.ar : theme.en)} • ${esc(ar ? profile.degree_ar : profile.degree_en)}</p>
-          </div>
-          <div class="v9-st11-media-btns">
-            <button type="button" class="btn btn-primary" id="st11-video">${ico('video')}<span>${t('شاهد فيديو تخرجي', 'Watch My Graduation Video')}</span></button>
-            <button type="button" class="btn btn-lime" id="st11-mem">${ico('download')}<span>${t('تحميل بطاقة الذكرى', 'Download Memory Card')}</span></button>
-            <button type="button" class="btn" id="st11-celebrate">${ico('sparkle')}<span>${t('عرض شاشة الاحتفال', 'Open Celebration View')}</span></button>
-          </div>
-        </div>
-
-        <div class="v9-st11-radar-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <strong style="font-size:1.05rem;">${ico('users')} ${t('رادار لقاء الضيوف (Guest Radar)', 'Guest Meeting Radar')}</strong>
-            <span class="badge badge-lime">${t('ساحة برج الجامعة', 'Water Tower Plaza')}</span>
-          </div>
-          <div class="v9-radar-visual">
+          <div class="v9-radar-visual" style="height:190px;">
             <div class="v9-radar-ring r1"></div>
             <div class="v9-radar-ring r2"></div>
-            <div class="v9-radar-dot grad" title="${t('أنت', 'You')}">${t('أنت', 'You')}</div>
-            <div class="v9-radar-dot g1">${t('ضيف 1', 'G1')}</div>
-            <div class="v9-radar-dot g2">${t('ضيف 2', 'G2')}</div>
+            <div class="v9-radar-dot grad">${t('أنت', 'You')}</div>
+            <div class="v9-radar-dot g1">${t('ضيف 1 • 42م', 'G1 • 42m')}</div>
+            <div class="v9-radar-dot g2">${t('ضيف 2 • 68م', 'G2 • 68m')}</div>
           </div>
-          <div class="v9-radar-list">
-            <div class="v9-radar-row"><span>${t('الضيف #1 (المدرج الشمالي)', 'Guest #1 (North Stand)')}</span><strong>~${g1Dist}m</strong></div>
-            <div class="v9-radar-row"><span>${t('الضيف #2 (المدرج الشمالي)', 'Guest #2 (North Stand)')}</span><strong>~${g2Dist}m</strong></div>
-            <div class="v9-radar-row"><span>${t('موقفك المحفوظ (ReturnPath)', 'Saved Parking (ReturnPath)')}</span><strong>${esc(savedLot)}</strong></div>
+          <button type="button" class="btn btn-lime" id="st11-tower" style="width:100%;">${ico('tower')}<span>${t('توجيه لنقطة اللقاء (برج الجامعة)', 'Guide to Water Tower Meeting Point')}</span></button>
+          <p class="k3d-sim-disclaimer">${t('رادار محاكاة إرشادي — لا يتطلب حسابات للضيوف.', 'Simulated guidance radar — no guest accounts required.')}</p>
+        </div>
+
+        <!-- 2. RETURN TO YOUR CAR -->
+        <div class="v10-st11-panel">
+          <div class="v10-panel-head">
+            <span class="badge badge-lime">${ico('car')} ${t('2. العودة إلى سيارتك', '2. Return to Your Car')}</span>
+            <span style="font-size:0.78rem;color:var(--lime-hi);">ReturnPath</span>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
-            <button type="button" class="btn btn-primary btn-sm" id="st11-return-park">${ico('car')}<span>${t('العودة إلى الموقف 3D', 'Navigate Back to Parking')}</span></button>
-            <button type="button" class="btn btn-sm" id="st11-tower">${ico('tower')}<span>${t('نقطة اللقاء: برج الجامعة', 'Meeting: Water Tower')}</span></button>
+          ${global.renderStationVisualHint ? global.renderStationVisualHint(6, profile, ar) : ''}
+          <div class="v9-st3-card" style="margin:4px 0;">
+            <span>${t('الموقف المحفوظ', 'Saved Parking Spot')}</span>
+            <strong>${esc(savedLot)}</strong>
           </div>
-          <p class="k3d-sim-disclaimer" style="margin-top:8px;">${t('ملاحظة: رادار الضيوف محاكاة تفاعلية إرشادية ولا يتطلب إنشاء حساب للضيوف أو تتبع GPS حي بين الأجهزة.', 'Note: Guest Radar is a simulated guidance visualization (not live cross-device GPS tracking; no guest accounts required).')}</p>
+          <button type="button" class="btn btn-primary" id="st11-return-park" style="width:100%;">${ico('pin')}<span>${t('العودة إلى الموقف على الخريطة 3D', 'Navigate Back to Parking on 3D Map')}</span></button>
+        </div>
+
+        <!-- 3. KEEP YOUR GRADUATION MEMORIES -->
+        <div class="v10-st11-panel" style="border-color:${theme.border};">
+          <div class="v10-panel-head">
+            <span class="badge" style="background:${theme.hex};color:${theme.textOn};border:none;">${ico('sparkle')} ${t('3. ذكريات تخرجك', '3. Graduation Memories')}</span>
+            <span style="font-size:0.78rem;color:var(--text-2);">Batch 57</span>
+          </div>
+          <div class="v9-char-stage" style="min-height:210px;padding:10px;">
+            ${global.renderSaudiGraduateSVG(profile, { celebrating: true })}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="btn btn-primary" id="st11-video">${ico('video')}<span>${t('شاهد فيديو تخرجي', 'Watch My Graduation Video')}</span></button>
+            <button type="button" class="btn btn-lime" id="st11-mem">${ico('download')}<span>${t('تحميل بطاقة ذكرى التخرج', 'Download Memory Card')}</span></button>
+            <button type="button" class="btn ${all11Done ? 'btn-primary' : ''}" id="st11-celebrate" ${all11Done ? '' : 'disabled'}>
+              ${all11Done ? ico('sparkle') : ico('lock')}
+              <span>${all11Done ? t('افتح الاحتفال الختامي (11/11)', 'Open Final Celebration (11/11)') : t(`الاحتفال الختامي يُفتح عند إكمال 11/11 (${doneCount}/11)`, `Final Celebration unlocks at 11/11 (${doneCount}/11)`)}</span>
+            </button>
+          </div>
         </div>
       </div>
     `;
 
     host.querySelector('#st11-video').addEventListener('click', () => global.openGraduationVideoModal(profile, isAr()));
     host.querySelector('#st11-mem').addEventListener('click', () => global.downloadMemoryCardPNG(profile, isAr()));
-    host.querySelector('#st11-celebrate').addEventListener('click', () => openFinalCelebrationModal(profile, opts));
     host.querySelector('#st11-return-park').addEventListener('click', () => opts.onOpenMap && opts.onOpenMap(global.getGraduateParkingType(profile)));
     host.querySelector('#st11-tower').addEventListener('click', () => opts.onOpenMap && opts.onOpenMap('water-tower'));
+    if (all11Done) {
+      host.querySelector('#st11-celebrate').addEventListener('click', () => openFinalCelebrationModal(profile, opts));
+    }
     return { destroy: () => {} };
   }
 
@@ -625,7 +438,6 @@
     modal.innerHTML = `
       <canvas id="v9-gold-confetti" class="v9-confetti-canvas"></canvas>
       <div class="v9-cel-card" style="border-color:${theme.border};">
-        <div class="v9-cel-bg-silhouette" aria-hidden="true"></div>
         <div class="v9-cel-content">
           <div class="v9-cel-char">
             ${global.renderSaudiGraduateSVG(profile, { celebrating: true })}
@@ -638,7 +450,6 @@
             <h1 class="v9-cel-headline">${t('من أول خطوة إلى لحظة الفخر', 'From your first step to your proudest moment')}</h1>
             <h2 class="v9-cel-name">${esc(ar ? profile.name_ar : profile.name_en)}</h2>
             <p class="v9-cel-meta">${esc(ar ? theme.ar : theme.en)} • ${esc(ar ? profile.degree_ar : profile.degree_en)}</p>
-            <p class="v9-cel-msg">${t('أتممت جميع مراحل الاستعداد ليوم تخرجك في جامعة الملك فهد للبترول والمعادن. نفخر بك ونتمنى لك حفلاً لا يُنسى!', 'You have completed every step of your KFUPM graduation guide. We are proud of your achievement and wish you an unforgettable ceremony!')}</p>
             <div class="v9-cel-actions">
               <button type="button" class="btn btn-primary" id="cel-video">${ico('video')}<span>${t('شاهد فيديو تخرجي', 'Watch My Graduation Video')}</span></button>
               <button type="button" class="btn btn-lime" id="cel-mem">${ico('download')}<span>${t('تحميل ذكرى التخرج', 'Download My Graduation Memory')}</span></button>
@@ -646,29 +457,24 @@
               <button type="button" class="btn" id="cel-guests">${ico('users')}<span>${t('لقاء ضيوفي', 'Meet My Guests')}</span></button>
               <button type="button" class="btn" id="cel-close">${ico('close')}<span>${t('العودة إلى رحلتي', 'Return to My Journey')}</span></button>
             </div>
-            <p class="k3d-sim-disclaimer" style="margin-top:12px;">${t('توضيح: يمثل هذا الإنجاز إتمام خطوات الدليل الرقمي في KFUPath، ولا يُعد وثيقة تخرج أكاديمية رسمية من عمادة القبول والتسجيل.', 'Disclaimer: This celebrates completing the KFUPath digital guidance journey and is not an official academic graduation certification.')}</p>
+            <p class="k3d-sim-disclaimer" style="margin-top:12px;">${t('توضيح: يمثل هذا الإنجاز إتمام خطوات الدليل الرقمي في KFUPath، ولا يُعد وثيقة تخرج أكاديمية رسمية.', 'Disclaimer: Completing this digital guide is not an official academic graduation certification.')}</p>
           </div>
         </div>
       </div>
     `;
     document.body.appendChild(modal);
 
-    // Lightweight golden confetti animation (respects prefers-reduced-motion)
     const canvas = modal.querySelector('#v9-gold-confetti');
     const ctx = canvas.getContext('2d');
     const reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rafId = null;
     if (!reduced) {
-      const resizeC = () => { canvas.width = global.innerWidth; canvas.height = global.innerHeight; };
-      resizeC();
+      canvas.width = global.innerWidth;
+      canvas.height = global.innerHeight;
       const pieces = Array.from({ length: 85 }, (_, i) => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height - canvas.height,
-        w: 6 + (i % 5) * 2,
-        h: 4 + (i % 3) * 2,
-        vy: 1.4 + (i % 5) * 0.55,
-        vx: Math.sin(i) * 0.6,
-        rot: Math.random() * Math.PI * 2,
+        x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height,
+        w: 6 + (i % 5) * 2, h: 4 + (i % 3) * 2, vy: 1.4 + (i % 5) * 0.55,
+        vx: Math.sin(i) * 0.6, rot: Math.random() * Math.PI * 2,
         col: i % 3 === 0 ? '#D4AF37' : (i % 3 === 1 ? '#F4D573' : theme.hex)
       }));
       const draw = () => {
@@ -677,11 +483,8 @@
         for (const p of pieces) {
           p.y += p.vy; p.x += p.vx; p.rot += 0.04;
           if (p.y > canvas.height + 20) { p.y = -20; p.x = Math.random() * canvas.width; }
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.fillStyle = p.col;
-          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
           ctx.restore();
         }
       };
@@ -693,14 +496,11 @@
     modal.querySelector('#cel-mem').addEventListener('click', () => global.downloadMemoryCardPNG(profile, isAr()));
     modal.querySelector('#cel-share').addEventListener('click', () => {
       const msg = ar
-        ? `أتممت رحلتي للاستعداد لحفل تخرج دفعة 57 في جامعة الملك فهد للبترول والمعادن عبر KFUPath! — ${profile.name_ar}`
-        : `I completed my KFUPM Batch 57 Graduation Journey on KFUPath! — ${profile.name_en}`;
+        ? `أتممت رحلة التخرج لدفعة 57 في جامعة الملك فهد للبترول والمعادن عبر KFUPath — ${profile.name_ar}`
+        : `I completed my KFUPM Batch 57 Graduation Journey on KFUPath — ${profile.name_en}`;
       global.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     });
-    modal.querySelector('#cel-guests').addEventListener('click', () => {
-      cleanup();
-      if (opts.onOpenMap) opts.onOpenMap('water-tower');
-    });
+    modal.querySelector('#cel-guests').addEventListener('click', () => { cleanup(); if (opts.onOpenMap) opts.onOpenMap('water-tower'); });
     modal.querySelector('#cel-close').addEventListener('click', cleanup);
   }
 
@@ -726,21 +526,18 @@
         </div>
       </div>
       <div class="k3d-fs-canvas" id="fj-canvas"></div>
-      <div class="k3d-fs-labels" id="fj-labels"></div>
       <div class="k3d-fs-bottom">
-        <p class="k3d-fs-desc" id="fj-desc">${t('محاكاة تفاعلية ثلاثية الأبعاد لرحلة تخرجك الكاملة داخل جامعة الملك فهد.', 'Real-time interactive 3D simulation of your full KFUPM graduation day.')}</p>
+        <p class="k3d-fs-desc" id="fj-desc">${t('محاكاة تفاعلية ثلاثية الأبعاد لرحلة تخرجك الكاملة داخل جامعة الملك فهد.', 'Interactive 3D simulation of your full KFUPM graduation day.')}</p>
         <div class="k3d-fs-progress-track"><div class="k3d-fs-progress-fill" id="fj-bar" style="width:8%;"></div></div>
-        <div class="k3d-fs-stages" id="fj-stages">
-          ${global.KFUPM_FULL_JOURNEY_STAGES.map((st, idx) =>
-            `<button type="button" class="k3d-stage-pill ${idx === 0 ? 'active' : ''}" data-fj="${idx}">${st.id}</button>`
-          ).join('')}
+        <div class="k3d-fs-stages">
+          ${global.KFUPM_FULL_JOURNEY_STAGES.map((st, idx) => `<button type="button" class="k3d-stage-pill ${idx === 0 ? 'active' : ''}" data-fj="${idx}">${st.id}</button>`).join('')}
         </div>
       </div>
     `;
     document.body.appendChild(modal);
 
     const eng = global.kfupmEngine;
-    eng.mountTo(modal.querySelector('#fj-canvas'), { labelsEl: modal.querySelector('#fj-labels'), showLabels: false });
+    eng.mountTo(modal.querySelector('#fj-canvas'), { showLabels: false, manualControls: true });
 
     const badge = modal.querySelector('#fj-badge');
     const titleEl = modal.querySelector('#fj-title');
@@ -779,7 +576,7 @@
     });
   }
 
-  // ==================== GEO-GUESSR VIRTUAL CAMPUS EXPLORATION ====================
+  // ==================== GEO-GUESSR VIRTUAL CAMPUS EXPLORATION (MANUAL CONTROLS ENABLED!) ====================
   function openExploreOverlay(startLandmarkId) {
     let modal = document.getElementById('k3d-explore-modal');
     if (modal) modal.remove();
@@ -790,7 +587,7 @@
       <div class="k3d-fs-topbar">
         <div class="k3d-fs-title-grp">
           <span class="badge badge-lime">${ico('explore')} ${t('استكشاف الحرم الافتراضي', 'Virtual Campus Exploration')}</span>
-          <span style="font-size:0.74rem;color:var(--text-2);">${t('تجربة ثلاثية الأبعاد افتراضية (ليست GPS حي أو Street View)', 'Virtual 3D Model Exploration (Not Live GPS or Street View)')}</span>
+          <span style="font-size:0.74rem;color:var(--text-2);">${t('تجربة 3D افتراضية (ليست GPS حي أو Street View)', 'Virtual 3D Exploration (Not Live GPS or Street View)')}</span>
         </div>
         <div class="k3d-fs-controls">
           <button type="button" class="btn btn-lime btn-sm" id="exp-exit">${ico('close')}<span>${t('العودة للخريطة الجوية', 'Return to Aerial Map')}</span></button>
@@ -806,7 +603,7 @@
         <button type="button" class="chip" data-tp="stadium-b36">${t('داخل الاستاد', 'Stadium Interior')}</button>
         <button type="button" class="chip" data-tp="water-tower">${t('برج الجامعة', 'Water Tower')}</button>
       </div>
-      <div class="k3d-minimap-box" title="${t('موقعك الافتراضي', 'Virtual Position')}">
+      <div class="k3d-minimap-box">
         <canvas id="exp-minimap" width="132" height="132"></canvas>
         <span class="k3d-minimap-lbl">${t('الموقع الافتراضي', 'Virtual Pos')}</span>
       </div>
@@ -823,7 +620,7 @@
     document.body.appendChild(modal);
 
     const eng = global.kfupmEngine;
-    eng.mountTo(modal.querySelector('#exp-canvas'), { showLabels: false });
+    eng.mountTo(modal.querySelector('#exp-canvas'), { showLabels: false, manualControls: true });
     eng.enterExploreMode(startLandmarkId || 'bus-stop-stadium');
 
     modal.querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', () => eng.teleportExplore(b.dataset.tp)));

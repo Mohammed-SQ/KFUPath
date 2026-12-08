@@ -620,6 +620,230 @@
     });
   }
 
+
+  // ==================== V10: INTERACTIVE LABELED SAUDI ATTIRE GUIDE (STATION 3) ====================
+  function renderInteractiveAttireGuide(profile, ar) {
+    const theme = getCollegeTheme(profile && profile.college_code);
+    const isFemale = profile && profile.gender === 'female';
+    const items = isFemale ? [
+      { id: 'headwear', side: 'left',  y: 58,  tx: 130, ty: 54,  ar: 'غطاء الرأس والقبعة', en: 'Headwear & Cap',
+        desc_ar: 'حجاب أسود محتشم مع قبعة التخرج الرسمية وشرابة ذهبية.', desc_en: 'Modest black hijab paired with the official mortarboard cap & gold tassel.' },
+      { id: 'stole',    side: 'right', y: 124, tx: 162, ty: 130, ar: 'الوشاح الأكاديمي', en: 'Academic Stole',
+        desc_ar: `وشاح الكلية الرسمي بلون ${theme.ar} المعتمد (${theme.hex}).`, desc_en: `Official academic stole in ${theme.en} college color (${theme.hex}).` },
+      { id: 'emblem',   side: 'left',  y: 184, tx: 98,  ty: 184, ar: 'شعار الجامعة', en: 'KFUPM Emblem',
+        desc_ar: 'شعار جامعة الملك فهد للبترول والمعادن الذهبي المطرز على الصدر.', desc_en: 'Gold octagonal KFUPM crest embroidered on the chest.' },
+      { id: 'color',    side: 'right', y: 205, tx: 145, ty: 152, ar: 'لون الكلية', en: 'College Color',
+        desc_ar: `يمثل اللون ${theme.code} هوية ${theme.ar} في المسيرة والمقاعد.`, desc_en: `${theme.code} official color identifies ${theme.en} across seating and procession.` },
+      { id: 'abaya',    side: 'left',  y: 268, tx: 96,  ty: 262, ar: 'عباءة التخرج', en: 'Graduation Abaya',
+        desc_ar: 'عباءة تخرج سعودية سوداء محتشمة ومصممة خصيصاً لحفل التخرج.', desc_en: 'Modest black Saudi graduation abaya tailored for the ceremony.' }
+    ] : [
+      { id: 'agal',     side: 'left',  y: 50,  tx: 112, ty: 54,  ar: 'العقال', en: 'Agal',
+        desc_ar: 'عقال أسود تقليدي يثبّت الشماغ الأبيض بأناقة رسمية.', desc_en: 'Traditional black double-ring agal securing the white ghutra.' },
+      { id: 'ghutra',   side: 'right', y: 82,  tx: 162, ty: 88,  ar: 'الشماغ الأبيض', en: 'White Ghutra',
+        desc_ar: 'غترة بيضاء سعودية رسمية متناسقة مع الثوب الأبيض.', desc_en: 'Crisp white Saudi ghutra worn formally over the thobe.' },
+      { id: 'color',    side: 'left',  y: 136, tx: 64,  ty: 162, ar: 'لون الكلية', en: 'College Color',
+        desc_ar: `بطانة وكتف البشت بلون ${theme.ar} الرسمي (${theme.hex}).`, desc_en: `Bisht satin panel in official ${theme.en} color (${theme.hex}).` },
+      { id: 'emblem',   side: 'left',  y: 194, tx: 90,  ty: 178, ar: 'شعار الجامعة', en: 'KFUPM Emblem',
+        desc_ar: 'شعار جامعة الملك فهد الذهبي المثمن على الجهة اليمنى من الصدر.', desc_en: 'Gold octagonal KFUPM crest embroidered on the right chest.' },
+      { id: 'thobe',    side: 'right', y: 172, tx: 132, ty: 176, ar: 'الثوب', en: 'Thobe',
+        desc_ar: 'ثوب سعودي أبيض رسمي يُرتدى أسفل بشت التخرج.', desc_en: 'Crisp white Saudi thobe worn beneath the graduation bisht.' },
+      { id: 'bisht',    side: 'right', y: 264, tx: 184, ty: 248, ar: 'البشت', en: 'Bisht',
+        desc_ar: 'بشت التخرج الأسود المزين بالزري الذهبي والخيوط التراثية.', desc_en: 'Black Saudi graduation bisht finished with metallic gold trim & cords.' }
+    ];
+
+    const charSvg = renderSaudiGraduateSVG(profile, { celebrating: false });
+    const leftItems = items.filter((i) => i.side === 'left');
+    const rightItems = items.filter((i) => i.side === 'right');
+
+    // Build interactive callout SVG overlay aligned with 260x360 character viewBox
+    const linesSvg = items.map((it) => {
+      const sx = it.side === 'left' ? 14 : 246;
+      return `<g class="v10-callout-line" data-part-line="${it.id}">
+        <path d="M${sx},${it.y} L${it.tx},${it.ty}" stroke="${it.id === 'color' ? theme.hex : '#A3F038'}" stroke-width="1.6" stroke-dasharray="4 3" fill="none" opacity="0.85"/>
+        <circle cx="${it.tx}" cy="${it.ty}" r="4.2" fill="${it.id === 'color' ? theme.hex : '#A3F038'}" stroke="#041009" stroke-width="1.5"/>
+      </g>`;
+    }).join('');
+
+    return {
+      items,
+      html: `
+        <div class="v10-attire-interactive">
+          <div class="v10-attire-col left">
+            ${leftItems.map((it) => `
+              <button type="button" class="v10-part-pill" data-part-btn="${it.id}" style="${it.id === 'color' ? `border-color:${theme.hex};` : ''}">
+                <span class="v10-part-dot" style="background:${it.id === 'color' ? theme.hex : 'var(--lime)'};"></span>
+                <span>${ar ? it.ar : it.en}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="v10-attire-stage" id="v10-attire-stage" style="border-color:${theme.border};">
+            ${charSvg}
+            <svg class="v10-callout-overlay" viewBox="0 0 260 360" aria-hidden="true">${linesSvg}</svg>
+          </div>
+          <div class="v10-attire-col right">
+            ${rightItems.map((it) => `
+              <button type="button" class="v10-part-pill" data-part-btn="${it.id}" style="${it.id === 'color' ? `border-color:${theme.hex};` : ''}">
+                <span class="v10-part-dot" style="background:${it.id === 'color' ? theme.hex : 'var(--lime)'};"></span>
+                <span>${ar ? it.ar : it.en}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="v10-part-explain" id="v10-part-explain">
+          <strong>${ar ? items[0].ar : items[0].en}</strong>
+          <span>${ar ? items[0].desc_ar : items[0].desc_en}</span>
+        </div>`
+    };
+  }
+
+  // ==================== V10: INTERACTIVE APRIL 2027 GRADUATION CALENDAR (STATION 2) ====================
+  function downloadGraduationICS(profile, DATA) {
+    const appt = (profile && profile.gown_appointment_date) || '2027-04-06';
+    const dStr = appt.replace(/-/g, '');
+    const rDate = ((DATA && DATA.config && DATA.config.ceremony && DATA.config.ceremony.rehearsal_date) || '2027-04-14').replace(/-/g, '');
+    const cDate = ((DATA && DATA.config && DATA.config.ceremony && DATA.config.ceremony.ceremony_date) || '2027-04-15').replace(/-/g, '');
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//KFUPath//KFUPM Batch 57//EN',
+      'BEGIN:VEVENT',
+      `DTSTART:${dStr}T090000`,
+      `DTEND:${dStr}T160000`,
+      'SUMMARY:KFUPM Gown Collection Appointment (Building 54)',
+      'LOCATION:KFUPM Building 54, Dhahran',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      `DTSTART:${rDate}T170000`,
+      `DTEND:${rDate}T200000`,
+      'SUMMARY:KFUPM Batch 57 Graduation Rehearsal',
+      'LOCATION:KFUPM Stadium (Building 36), Dhahran',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      `DTSTART:${cDate}T200000`,
+      `DTEND:${cDate}T230000`,
+      'SUMMARY:KFUPM Batch 57 Graduation Ceremony',
+      'LOCATION:KFUPM Stadium (Building 36), Dhahran',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `KFUPM_Batch57_Schedule_${profile.id}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  function renderApril2027Calendar(host, profile, DATA, ar) {
+    const theme = getCollegeTheme(profile && profile.college_code);
+    const apptDate = (profile && profile.gown_appointment_date) || '2027-04-06';
+    const apptDay = Number(apptDate.split('-')[2]) || 6;
+    const rehDay = Number((((DATA && DATA.config && DATA.config.ceremony && DATA.config.ceremony.rehearsal_date) || '2027-04-14').split('-')[2])) || 14;
+    const cerDay = Number((((DATA && DATA.config && DATA.config.ceremony && DATA.config.ceremony.ceremony_date) || '2027-04-15').split('-')[2])) || 15;
+
+    const events = {
+      [apptDay]: {
+        type: 'appt', color: '#A3F038', icon: 'sparkle',
+        ar: 'موعد استلام زي التخرج المخصص لك', en: 'Your Assigned Gown Collection',
+        time_ar: '09:00 صباحاً – 04:00 مساءً • مبنى 54', time_en: '9:00 AM – 4:00 PM • Building 54',
+        desc_ar: 'أحضر بطاقتك الجامعية الأصلية لاستلام زي التخرج الرسمي بلون كليتك.', desc_en: 'Bring your original KFUPM ID to collect your official graduation attire.'
+      },
+      [rehDay]: {
+        type: 'rehearsal', color: '#38BDF8', icon: 'gate',
+        ar: 'ليلة البروفة الرسمية', en: 'Official Graduation Rehearsal',
+        time_ar: '05:00 مساءً • الاستاد الرياضي (مبنى 36)', time_en: '5:00 PM • KFUPM Stadium (Bldg 36)',
+        desc_ar: 'تدريب عملي على الاصطفاف، الدخول عبر البوابة 3، والموقع داخل الملعب.', desc_en: 'Practice lineup, Gate 3 entry, and your college seating block inside the stadium.'
+      },
+      [cerDay]: {
+        type: 'ceremony', color: '#F4D573', icon: 'stage',
+        ar: 'حفل التخرج — دفعة 57', en: 'Batch 57 Graduation Ceremony',
+        time_ar: '08:00 مساءً • الاستاد الرياضي (مبنى 36)', time_en: '8:00 PM • KFUPM Stadium (Bldg 36)',
+        desc_ar: 'الليلة المنتظرة! الوصول المبكر 05:30 مساءً ومسيرة التخرج نحو منصة KFUPath.', desc_en: 'The big night! Arrive by 5:30 PM for shuttle transfer and the procession to KFUPath Stage.'
+      }
+    };
+
+    const weekdays = ar
+      ? ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+      : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    // April 1, 2027 is Thursday (day index 4 in Sun=0..Sat=6)
+    const leadingBlanks = 4;
+    let cells = '';
+    for (let b = 0; b < leadingBlanks; b++) cells += '<div class="v10-cal-cell is-blank"></div>';
+    for (let d = 1; d <= 30; d++) {
+      const ev = events[d];
+      const inDist = d >= 4 && d <= 10 && d !== apptDay;
+      const cls = [
+        'v10-cal-cell',
+        ev ? `is-ev ev-${ev.type}` : '',
+        inDist ? 'is-dist' : ''
+      ].join(' ');
+      cells += `<button type="button" class="${cls}" data-cday="${d}">
+        <span class="v10-cal-num">${d}</span>
+        ${ev ? `<span class="v10-cal-ico">${ico(ev.icon)}</span><span class="v10-cal-tag">${ar ? (ev.type === 'appt' ? 'موعدك' : (ev.type === 'rehearsal' ? 'البروفة' : 'الحفل')) : (ev.type === 'appt' ? 'Your Gown' : (ev.type === 'rehearsal' ? 'Rehearsal' : 'Ceremony'))}</span>` : (inDist ? `<span class="v10-cal-sub">${ar ? 'توزيع الزي' : 'Gowns'}</span>` : '')}
+      </button>`;
+    }
+
+    host.innerHTML = `
+      <div class="v10-cal-layout">
+        <div class="v10-cal-main">
+          <div class="v10-cal-header">
+            <div>
+              <strong style="font-size:1.2rem;color:#fff;">${ar ? 'أبريل 2027' : 'April 2027'}</strong>
+              <span class="badge badge-lime" style="margin-inline-start:8px;">${ar ? `موعدك: ${apptDate}` : `Your Slot: ${apptDate}`}</span>
+            </div>
+            <button type="button" class="btn btn-lime btn-sm" id="v10-dl-ics">${ico('download')}<span>${ar ? 'إضافة للتقويم (.ics)' : 'Download Calendar (.ics)'}</span></button>
+          </div>
+          <div class="v10-cal-legend">
+            <span><i style="background:#A3F038;"></i>${ar ? 'موعدك المخصص' : 'Assigned Appointment'}</span>
+            <span><i style="background:rgba(163,240,56,0.28);"></i>${ar ? 'فترة توزيع الزي (4–10)' : 'Gown Window (4–10)'}</span>
+            <span><i style="background:#38BDF8;"></i>${ar ? 'البروفة (14)' : 'Rehearsal (14)'}</span>
+            <span><i style="background:#F4D573;"></i>${ar ? 'حفل التخرج (15)' : 'Ceremony (15)'}</span>
+          </div>
+          <div class="v10-cal-weekdays">${weekdays.map((w) => `<span>${w}</span>`).join('')}</div>
+          <div class="v10-cal-grid">${cells}</div>
+        </div>
+        <div class="v10-cal-preview" id="v10-cal-preview"></div>
+      </div>
+    `;
+
+    function renderPreview(day) {
+      const ev = events[day] || (day >= 4 && day <= 10 ? {
+        type: 'dist', color: theme.hex, icon: 'sparkle',
+        ar: `فترة توزيع أزياء التخرج (${day} أبريل)`, en: `Gown Distribution Period (April ${day})`,
+        time_ar: '09:00 صباحاً – 04:00 مساءً • مبنى 54', time_en: '9:00 AM – 4:00 PM • Building 54',
+        desc_ar: `موعدك الرسمي المخصص هو ${apptDate}. يُنصح بالحضور في يومك المحدد لتجنب الانتظار.`, desc_en: `Your personal assigned date is ${apptDate}. Attending on your slot ensures quick pickup.`
+      } : {
+        type: 'info', color: '#7A9B87', icon: 'pin',
+        ar: `${day} أبريل 2027`, en: `April ${day}, 2027`,
+        time_ar: 'لا يوجد حدث مجدول في هذا اليوم', time_en: 'No scheduled graduation event on this date',
+        desc_ar: 'اضغط على الأيام المميزة (موعدك، البروفة 14، الحفل 15) لمعاينة تفاصيل الحدث.', desc_en: 'Click highlighted dates (your appointment, Rehearsal 14, Ceremony 15) to preview.'
+      });
+
+      const pv = host.querySelector('#v10-cal-preview');
+      pv.innerHTML = `
+        <div class="v10-pv-badge" style="background:${ev.color};color:#041009;">${ico(ev.icon)}<span>${ar ? `${day} أبريل 2027` : `April ${day}, 2027`}</span></div>
+        <h3 style="margin:12px 0 6px;font-size:1.2rem;color:#fff;">${ar ? ev.ar : ev.en}</h3>
+        <div style="font-size:0.86rem;color:var(--lime-hi);font-weight:700;margin-bottom:8px;">${ar ? ev.time_ar : ev.time_en}</div>
+        <p style="margin:0;font-size:0.9rem;color:var(--text-2);line-height:1.55;">${ar ? ev.desc_ar : ev.desc_en}</p>
+      `;
+    }
+
+    renderPreview(apptDay);
+    host.querySelectorAll('[data-cday]').forEach((b) => {
+      b.addEventListener('click', () => {
+        host.querySelectorAll('[data-cday]').forEach((x) => x.classList.remove('is-selected'));
+        b.classList.add('is-selected');
+        renderPreview(Number(b.dataset.cday));
+      });
+    });
+    host.querySelector('#v10-dl-ics').addEventListener('click', () => downloadGraduationICS(profile, DATA));
+  }
+
+  global.renderInteractiveAttireGuide = renderInteractiveAttireGuide;
+  global.renderApril2027Calendar = renderApril2027Calendar;
+  global.downloadGraduationICS = downloadGraduationICS;
+
   global.KFUPM_COLLEGE_COLORS = COLLEGE_COLORS;
   global.getCollegeTheme = getCollegeTheme;
   global.KFUPM_ICONS = ICONS;
