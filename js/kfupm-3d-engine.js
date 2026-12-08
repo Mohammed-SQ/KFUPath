@@ -8,7 +8,7 @@
 (function (global) {
   'use strict';
 
-  const GLB_URL = './assets/kfupm_campus_map.glb?v=13.0';
+  const GLB_URL = './assets/kfupm_campus_map.glb?v=14.0';
   const GLB_CACHE_NAME = 'kfupath-glb-cache-v13';
 
   // Explicit Camera Controller States
@@ -367,14 +367,17 @@
     if (routeKey === 'guest-park-pacc') {
       return [[97, 0.35, 118], [97, 0.35, 86], [66, 0.35, 36], [14, 0.35, 36], [-12, 0.35, 34]];
     }
-    if (routeKey === 'guest-gate-1-fpv') {
-      return [[-70, 1.72, -14], [-61, 1.72, -14], [-51, 1.72, -14], [-40, 1.72, -14], [-31, 1.72, -14]];
+    if (routeKey === 'guest-gate-1-fpv' || routeKey === 'guest-gate-1-tpv') {
+      return [[-72, 0.35, -14], [-62, 0.35, -14], [-51, 0.35, -14], [-40, 0.35, -14], [-31, 0.35, -14]];
     }
-    if (routeKey === 'guest-gate-2-fpv') {
-      return [[12, 1.72, -64], [12, 1.72, -55], [12, 1.72, -45], [12, 1.72, -34], [12, 1.72, -25]];
+    if (routeKey === 'guest-gate-2-fpv' || routeKey === 'guest-gate-2-tpv') {
+      return [[12, 0.35, -66], [12, 0.35, -56], [12, 0.35, -45], [12, 0.35, -34], [12, 0.35, -24]];
     }
-    if (routeKey === 'guest-gate-4-fpv') {
-      return [[-12, 1.72, 36], [-12, 1.72, 27], [-12, 1.72, 17], [-12, 1.72, 6], [-12, 1.72, -3]];
+    if (routeKey === 'guest-gate-4-fpv' || routeKey === 'guest-gate-4-tpv' || routeKey === 'guest-accessible-cart') {
+      return [[-12, 0.35, 38], [-12, 0.35, 28], [-12, 0.35, 17], [-12, 0.35, 6], [-12, 0.35, -3]];
+    }
+    if (routeKey === 'guest-meeting-walk') {
+      return [[62.5, 0.35, -14], [62.5, 0.35, -48], [10, 0.35, -64], [-46, 0.35, -64], [-74, 0.35, -74]];
     }
     if (routeKey === 'rehearsal') {
       const startPt = gender === 'female' ? [56, 0.35, -24] : [56, 0.35, -4];
@@ -1472,7 +1475,7 @@
     }
 
     flyTo(tx, ty, tz, cx, cy, cz, instant = false) {
-      if (this.isCinematicLocked()) return;
+      if (this.isCinematicLocked() || !this.desiredTarget || !this.desiredCam) return;
       this.stopTrackingBus();
       this.camMode = CAM_STATE.DESTINATION_FOCUS;
       this.desiredTarget.set(tx, ty, tz);
@@ -1697,6 +1700,22 @@
         this.pulseRing.position.set(0, 5.4, -41.5);
         this.pulseRing.visible = true;
       }
+    }
+
+    focusGuestStandSection(sectionId) {
+      this.stopSimulation();
+      this._highlightGuestSpectatorStands();
+      const views = {
+        north: { cam: [4, 10.5, -39.5], tgt: [-22.5, 4.4, -14.0], ring: [4, 5.4, -41.5] },
+        south: { cam: [4, 10.5, 11.5],  tgt: [-22.5, 4.4, -14.0], ring: [4, 5.4, 13.5] },
+        west:  { cam: [-40, 11.5, -14], tgt: [0, 3.0, -14.0],     ring: [-42, 5.4, -14.0] }
+      };
+      const v = views[sectionId] || views.north;
+      if (this.pulseRing) {
+        this.pulseRing.position.set(v.ring[0], v.ring[1], v.ring[2]);
+        this.pulseRing.visible = true;
+      }
+      this.flyTo(v.tgt[0], v.tgt[1], v.tgt[2], v.cam[0], v.cam[1], v.cam[2], false);
     }
 
     // ==================== SYNCHRONIZED CINEMATIC SIMULATIONS ====================
@@ -2087,21 +2106,9 @@
           }
           focusP.copy(tmpP);
           camOff.set(16, 13, 16);
-        } else if (this.sim.type === 'guest-gate-1-fpv' || this.sim.type === 'guest-gate-2-fpv' || this.sim.type === 'guest-gate-4-fpv') {
-          // Human eye-level First-Person POV walkthrough physically passing through open Blender stadium gate!
-          this.carMesh.visible = false;
-          if (charR) charR.visible = false;
-          const bob = Math.sin(u * Math.PI * 16) * 0.055;
-          this.desiredCam.set(tmpP.x, 1.72 + bob, tmpP.z);
-          this.desiredTarget.set(tmpP.x + tmpT.x * 14, 1.85 + (u > 0.72 ? 1.5 : 0), tmpP.z + tmpT.z * 14);
-          if (opts.snapCamera && this.camera && this.camTarget) {
-            this.camera.position.copy(this.desiredCam);
-            this.camTarget.copy(this.desiredTarget);
-            this.camera.lookAt(this.camTarget);
-          }
-          if (this.sim.onUpdate) this.sim.onUpdate({ t, stageIdx: 0, stageInfo: null, playing: this.sim.playing });
-          return;
         } else {
+          // V14 Req #3: TRUE THIRD-PERSON POV for ALL Graduate & Guest walking demonstrations!
+          // Visible full character walking smoothly ahead while camera follows behind & slightly above
           this.carMesh.visible = false;
           if (charR) {
             charR.visible = true;
@@ -2114,12 +2121,25 @@
               this._setCharPose('sit', 0, nowSec);
             } else {
               charR.rotation.y = Math.atan2(tmpT.x, tmpT.z);
-              this.walkPhase += dt * 11 * this.sim.speed;
+              this.walkPhase += dt * 10.5 * this.sim.speed;
               this._setCharPose('walk', this.walkPhase, nowSec);
             }
           }
-          focusP.copy(tmpP);
-          camOff.set(11, 8.5, 11);
+          // Third-person over-the-shoulder chase camera behind character keeping destination visible ahead
+          const lenT = Math.hypot(tmpT.x, tmpT.z) || 1;
+          const nx = tmpT.x / lenT;
+          const nz = tmpT.z / lenT;
+          const chaseDist = 8.4;
+          const chaseHeight = 4.6;
+          this.desiredCam.set(tmpP.x - nx * chaseDist, tmpP.y + chaseHeight, tmpP.z - nz * chaseDist);
+          this.desiredTarget.set(tmpP.x + nx * 9.5, tmpP.y + 1.85, tmpP.z + nz * 9.5);
+          if (opts.snapCamera && this.camera && this.camTarget) {
+            this.camera.position.copy(this.desiredCam);
+            this.camTarget.copy(this.desiredTarget);
+            this.camera.lookAt(this.camTarget);
+          }
+          if (this.sim.onUpdate) this.sim.onUpdate({ t, stageIdx: 0, stageInfo: null, playing: this.sim.playing });
+          return;
         }
       }
 

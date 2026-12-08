@@ -1,25 +1,40 @@
 /* ==========================================================================
-   KFUPath V13 — Visual, Voice-Guided, Accessible-by-Default Guest Experience
-   - Zero Simple Mode duplication (default UI is large, clear, elderly-friendly)
-   - Rich visual homepage cards using KFUPath campus & feature artwork
-   - Automatic embedded 3D demonstrations (Full-Screen button only, no redirects)
-   - 3 distinct Guest Parking 3D demos, First-Person POV Gates (1, 2, 4),
-     and Cinematic Guest Seating (Overview -> Highlight -> First-Person Stage View)
-   - Context-aware AR/EN Voice Guidance with zero overlapping speech
+   KFUPath V14 — Vertical-Sidebar, Visual, Voice-Guided, Connected Guest Experience
+   - Vertical journey sidebar (Right in AR, Left in EN — ZERO secondary horizontal bar!)
+   - Previous / Next destination navigation on every guest journey page
+   - Third-Person POV walking animations for Gates 1, 2, 4, Accessibility & Meeting
+   - Interactive 2D Top-Down Stadium Plan synced with 3D camera
+   - Connected Reunion Radar (Geolocation API + optional Firebase + simulation)
+   - Premium Digital Ticket with Ceremony Countdown, Clickable Location & QR Modal
+   - Persistent bottom Voice Guidance Control Dock with immediate Stop/Cancel
    ========================================================================== */
 (function (global) {
   'use strict';
 
   let liveBusTimer = null;
   let activePanel = 'home'; // 'home' | 'invitation' | 'parking' | 'bus' | 'entrance' | 'seating' | 'meeting' | 'accessibility'
-  let selectedGuestPark = 'lot-59'; // 'lot-59' | 'lot-consulate' | 'lot-pacc'
-  let selectedGuestGate = 'gate-1'; // 'gate-1' | 'gate-2' | 'gate-4'
+  let selectedGuestPark = 'lot-59';
+  let selectedGuestGate = 'gate-1';
+  let selectedStandSec = 'north';
   let selectedMeetingId = 'water-tower';
   let continuousVoiceEnabled = false;
   let currentlySpeaking = false;
+  let activeRadarCtrl = null;
+  let lastCtx = null;
+
+  const GUEST_STAGES = [
+    { id: 'invitation',    num: 1, ar: 'دعوتي',         en: 'My Invitation',  ico: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>' },
+    { id: 'parking',       num: 2, ar: 'المواقف',       en: 'Parking',        ico: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>' },
+    { id: 'bus',           num: 3, ar: 'الحافلات',      en: 'Shuttle',        ico: '<rect x="3" y="6" width="18" height="11" rx="2"/><path d="M3 11h18M7 17v2M17 17v2"/>' },
+    { id: 'entrance',      num: 4, ar: 'بوابة الاستاد', en: 'Entrance',       ico: '<path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3M13 20h9M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/>' },
+    { id: 'seating',       num: 5, ar: 'الجلوس',        en: 'Seating',        ico: '<path d="M4 18v-5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5M2 18h20M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4"/>' },
+    { id: 'meeting',       num: 6, ar: 'نقطة اللقاء',   en: 'Meeting',        ico: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>' },
+    { id: 'accessibility', num: 7, ar: 'سهولة الوصول',  en: 'Accessibility',  ico: '<circle cx="12" cy="4" r="2"/><path d="M6 8h12M12 8v5M9 21l3-8 3 8"/>' }
+  ];
 
   function clearGuestTimers() {
     if (liveBusTimer) { clearInterval(liveBusTimer); liveBusTimer = null; }
+    if (activeRadarCtrl) { activeRadarCtrl.destroy(); activeRadarCtrl = null; }
   }
 
   function esc(s) {
@@ -47,117 +62,103 @@
     return ar ? `${m} د ${String(s).padStart(2, '0')} ث` : `${m} min ${String(s).padStart(2, '0')} sec`;
   }
 
-  // ==================== CONTEXT-AWARE VOICE GUIDANCE (ZERO OVERLAP) ====================
-  function stopVoice() {
+  // ==================== PERSISTENT VOICE GUIDANCE WITH IMMEDIATE STOP (Req #10) ====================
+  function removeVoiceDock() {
+    const d = document.getElementById('vg-voice-dock');
+    if (d) d.remove();
+  }
+
+  function stopVoice(disableContinuous = false) {
     currentlySpeaking = false;
+    if (disableContinuous) {
+      continuousVoiceEnabled = false;
+      removeVoiceDock();
+    }
     try {
       if ('speechSynthesis' in global) global.speechSynthesis.cancel();
     } catch (e) {}
     document.querySelectorAll('.vg-voice-btn').forEach((b) => b.classList.remove('speaking'));
+    syncVoiceDock();
+  }
+
+  function syncVoiceDock() {
+    const ar = lastCtx ? lastCtx.isAr() : (document.documentElement.lang !== 'en');
+    const guestVisible = !document.getElementById('view-guest')?.hidden;
+    if (!continuousVoiceEnabled || !guestVisible) {
+      removeVoiceDock();
+      return;
+    }
+    let dock = document.getElementById('vg-voice-dock');
+    if (!dock) {
+      dock = document.createElement('div');
+      dock.id = 'vg-voice-dock';
+      dock.className = 'vg-voice-dock';
+      document.body.appendChild(dock);
+    }
+    dock.innerHTML = `
+      <span class="vg-vd-ico" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      </span>
+      <span class="vg-vd-status">${currentlySpeaking ? (ar ? 'جاري التوجيه الصوتي...' : 'Speaking guidance...') : (ar ? 'التوجيه الصوتي المستمر مفعل' : 'Continuous Voice Active')}</span>
+      <button type="button" class="btn btn-sm" id="vg-vd-replay">${ar ? 'إعادة' : 'Replay'}</button>
+      <button type="button" class="btn btn-danger btn-sm" id="vg-vd-stop">${ar ? 'إيقاف الصوت' : 'Stop Voice'}</button>
+    `;
+    dock.querySelector('#vg-vd-replay')?.addEventListener('click', () => {
+      if (lastCtx) speakContext(getContextVoiceText(activePanel, lastCtx), lastCtx.isAr(), document.getElementById('vg-voice-fallback'));
+    });
+    dock.querySelector('#vg-vd-stop')?.addEventListener('click', () => {
+      stopVoice(true);
+      document.querySelectorAll('#vg-voice-auto').forEach((b) => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+        const sp = b.querySelector('span');
+        if (sp) sp.textContent = ar ? 'تفعيل التوجيه الصوتي المستمر' : 'Continuous Voice Guide';
+      });
+    });
   }
 
   function getContextVoiceText(panelId, ctx) {
     const ar = ctx.isAr();
     const saved = ctx.state.savedLot;
-    if (panelId === 'home') {
-      return ar
-        ? 'مرحباً بك في حفل التخرج. اختر البطاقة التي تحتاجها: دعوتي، المواقف، الحافلة، البوابة، الجلوس، أو لقاء خريجك.'
-        : 'Welcome to Graduation Day. Choose any visual card for your invitation, parking, shuttle, entrance, seating, or meeting point.';
-    }
-    if (panelId === 'invitation') {
-      return ar
-        ? 'هذه بطاقة دعوتك الرقمية لحفل تخرج دفعة سبعة وخمسين. يمكنك تحميلها أو مشاركتها عبر واتساب.'
-        : 'This is your digital Batch 57 graduation invitation. You can download it or share it via WhatsApp.';
-    }
+    if (panelId === 'home') return ar ? 'مرحباً بك في حفل التخرج. اختر أي مرحلة من القائمة للبدء.' : 'Welcome to Graduation Day. Choose any stage to begin.';
+    if (panelId === 'invitation') return ar ? 'هذه بطاقة دعوتك الرقمية لحفل تخرج دفعة سبعة وخمسين. اضغط على رمز الاستجابة لتكبيره أو عرض موقع الاستاد.' : 'This is your Batch 57 digital invitation. Tap the QR code to enlarge it or view the stadium location.';
     if (panelId === 'parking') {
-      if (saved === 'lot-59') {
-        return ar
-          ? 'تم حفظ موقف تسعة وخمسين. بعد إيقاف سيارتك، توجه إلى محطة حافلات موقف تسعة وخمسين القريبة من الموقف.'
-          : 'Parking 59 is saved. After parking your car, walk to the nearby Parking 59 Shuttle Station.';
-      }
-      if (saved === 'lot-consulate') {
-        return ar
-          ? 'تم حفظ مواقف الضيوف الخارجية. بعد إيقاف سيارتك، توجه إلى محطة حافلات المواقف القريبة للانتقال إلى الاستاد.'
-          : 'Outdoor Guest Lot P2 is saved. After parking, walk to the nearby P2 Shuttle Station toward the stadium.';
-      }
-      if (saved === 'lot-pacc') {
-        return ar
-          ? 'تم حفظ موقف كبار السن وذوي الإعاقة. يمكنك التوجه مباشرة نحو البوابة الجنوبية أربعة الميسرة.'
-          : 'Accessible Lot P-ACC is saved. Proceed directly toward step-free South Gate 4.';
-      }
-      return ar
-        ? 'اختر موقف الضيوف المناسب، ثم اضغط حفظ موقع سيارتي. بعد إيقاف سيارتك، توجه إلى محطة الحافلات القريبة من الموقف.'
-        : 'Select a guest parking area and tap Save My Parking. After parking, walk toward the nearby shuttle station.';
+      if (saved === 'lot-59') return ar ? 'تم حفظ موقف تسعة وخمسين. بعد إيقاف سيارتك، توجه إلى محطة الحافلات القريبة من الموقف.' : 'Parking 59 is saved. After parking your car, walk to the nearby shuttle station.';
+      if (saved === 'lot-consulate') return ar ? 'تم حفظ مواقف الضيوف الخارجية. بعد إيقاف سيارتك، توجه إلى محطة حافلات المواقف القريبة.' : 'Outdoor Guest Lot P2 is saved. Walk to the nearby P2 shuttle shelter.';
+      if (saved === 'lot-pacc') return ar ? 'تم حفظ موقف كبار السن وذوي الإعاقة. توجه مباشرة نحو البوابة الجنوبية أربعة الميسرة.' : 'Accessible Lot P-ACC is saved. Head toward step-free South Gate 4.';
+      return ar ? 'بعد إيقاف سيارتك، توجه إلى محطة الحافلات القريبة من الموقف.' : 'After parking your car, walk to the nearby shuttle station.';
     }
-    if (panelId === 'bus') {
-      const stName = saved === 'lot-consulate'
-        ? (ar ? 'محطة حافلات المواقف بي اثنان' : 'Parking P2 Shuttle Station')
-        : (ar ? 'محطة حافلات موقف تسعة وخمسين' : 'Parking 59 Shuttle Station');
-      return ar
-        ? `انتظر الحافلة في ${stName}، ثم استقلها للوصول إلى الاستاد الرياضي.`
-        : `Wait for the shuttle at ${stName}, then board it to reach the Graduation Stadium.`;
-    }
-    if (panelId === 'entrance') {
-      const gTxt = selectedGuestGate === 'gate-1'
-        ? (ar ? 'البوابة الغربية رقم واحد' : 'West Gate 1')
-        : selectedGuestGate === 'gate-2'
-          ? (ar ? 'البوابة الشمالية رقم اثنان' : 'North Gate 2')
-          : (ar ? 'البوابة الجنوبية رقم أربعة الميسرة لكبار السن' : 'Accessible South Gate 4');
-      return ar
-        ? `توجه إلى ${gTxt} للدخول إلى مدرجات الضيوف.`
-        : `Proceed to ${gTxt} to enter the guest spectator stands.`;
-    }
-    if (panelId === 'seating') {
-      return ar
-        ? 'يمكنك الجلوس في المقاعد المخصصة للضيوف حسب الأسبقية، دون الحاجة لحجز مقعد محدد.'
-        : 'Guest seating is available on a first-come, first-served basis in the outer spectator stands.';
-    }
-    if (panelId === 'meeting') {
-      const pt = selectedMeetingId === 'water-tower'
-        ? (ar ? 'ساحة برج الجامعة الأيقوني' : 'KFUPM Water Tower Plaza')
-        : (ar ? 'ساحة اللقاء الرئيسية شرق الاستاد' : 'Main Meeting Plaza east of the Stadium');
-      return ar
-        ? `بعد انتهاء الحفل وخروج المسيرة، توجه إلى ${pt} للقاء خريجك.`
-        : `After the ceremony concludes, head to ${pt} to reunite with your graduate.`;
-    }
-    return ar
-      ? 'لضيوفنا من كبار السن وذوي الإعاقة، نوصي بموقف بي إيه سي سي القريب من البوابة الجنوبية أربعة الميسرة.'
-      : 'For elderly and mobility-assisted guests, we recommend Lot P-ACC beside step-free South Gate 4.';
+    if (panelId === 'bus') return ar ? 'انتظر الحافلة في المحطة المحددة، ثم استقلها للوصول إلى الاستاد.' : 'Wait for the shuttle at the designated station, then board it to reach the stadium.';
+    if (panelId === 'entrance') return ar ? 'توجه إلى البوابة المحددة للدخول إلى مدرجات الضيوف.' : 'Proceed to your selected gate to enter the guest spectator stands.';
+    if (panelId === 'seating') return ar ? 'يمكنك الجلوس في المقاعد المخصصة للضيوف حسب الأسبقية.' : 'Guest seating is available on a first-come, first-served basis.';
+    if (panelId === 'meeting') return ar ? 'بعد انتهاء الحفل، توجه إلى نقطة اللقاء المتفق عليها مع خريجك.' : 'After the ceremony, head to the agreed meeting point with your graduate.';
+    return ar ? 'تتوفر بوابة أربعة الميسرة وموقف كبار السن وعربات النقل المساندة لراحتك.' : 'Accessible Gate 4, Lot P-ACC, and mobility assistance carts are available for your comfort.';
   }
 
   function speakContext(text, ar, fallbackEl) {
-    stopVoice();
+    stopVoice(false);
     if (!text) return;
     try {
       if ('speechSynthesis' in global && typeof SpeechSynthesisUtterance !== 'undefined') {
         const u = new SpeechSynthesisUtterance(text);
         u.lang = ar ? 'ar-SA' : 'en-US';
         u.rate = 0.96;
-        u.onstart = () => {
-          currentlySpeaking = true;
-          document.querySelectorAll('.vg-voice-btn').forEach((b) => b.classList.add('speaking'));
-        };
-        u.onend = u.onerror = () => {
-          currentlySpeaking = false;
-          document.querySelectorAll('.vg-voice-btn').forEach((b) => b.classList.remove('speaking'));
-        };
+        u.onstart = () => { currentlySpeaking = true; document.querySelectorAll('.vg-voice-btn').forEach((b) => b.classList.add('speaking')); syncVoiceDock(); };
+        u.onend = u.onerror = () => { currentlySpeaking = false; document.querySelectorAll('.vg-voice-btn').forEach((b) => b.classList.remove('speaking')); syncVoiceDock(); };
         global.speechSynthesis.speak(u);
       } else if (fallbackEl) {
-        fallbackEl.hidden = false;
-        fallbackEl.textContent = text;
+        fallbackEl.hidden = false; fallbackEl.textContent = text;
       }
     } catch (e) {
-      if (fallbackEl) {
-        fallbackEl.hidden = false;
-        fallbackEl.textContent = text;
-      }
+      if (fallbackEl) { fallbackEl.hidden = false; fallbackEl.textContent = text; }
     }
+    syncVoiceDock();
   }
 
-  function voiceToolbarHtml(panelId, ar) {
+  function voiceToolbarHtml(ar) {
     return `
       <div class="vg-voice-bar">
-        <button type="button" class="vg-voice-btn" id="vg-voice-play" aria-label="${ar ? 'تشغيل أو إيقاف التوجيه الصوتي' : 'Play or stop voice guidance'}">
+        <button type="button" class="vg-voice-btn" id="vg-voice-play">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           <span>${ar ? 'استمع للإرشاد' : 'Listen'}</span>
         </button>
@@ -174,35 +175,24 @@
     const playBtn = scopeEl.querySelector('#vg-voice-play');
     const autoBtn = scopeEl.querySelector('#vg-voice-auto');
     const fbEl = scopeEl.querySelector('#vg-voice-fallback');
-    const text = getContextVoiceText(panelId, ctx);
 
-    if (playBtn) {
-      playBtn.addEventListener('click', () => {
-        if (currentlySpeaking) {
-          stopVoice();
-        } else {
-          speakContext(getContextVoiceText(panelId, ctx), ar, fbEl);
-        }
-      });
-    }
-    if (autoBtn) {
-      autoBtn.addEventListener('click', () => {
-        continuousVoiceEnabled = !continuousVoiceEnabled;
-        autoBtn.classList.toggle('active', continuousVoiceEnabled);
-        autoBtn.setAttribute('aria-pressed', String(continuousVoiceEnabled));
-        autoBtn.querySelector('span').textContent = continuousVoiceEnabled
-          ? (ar ? 'التوجيه التلقائي: مفعل' : 'Auto Voice: ON')
-          : (ar ? 'تفعيل التوجيه الصوتي المستمر' : 'Continuous Voice Guide');
-        if (continuousVoiceEnabled) {
-          speakContext(getContextVoiceText(panelId, ctx), ar, fbEl);
-        } else {
-          stopVoice();
-        }
-      });
-    }
-    if (continuousVoiceEnabled) {
-      speakContext(text, ar, fbEl);
-    }
+    playBtn?.addEventListener('click', () => {
+      if (currentlySpeaking) stopVoice(false);
+      else speakContext(getContextVoiceText(panelId, ctx), ar, fbEl);
+    });
+    autoBtn?.addEventListener('click', () => {
+      continuousVoiceEnabled = !continuousVoiceEnabled;
+      autoBtn.classList.toggle('active', continuousVoiceEnabled);
+      autoBtn.setAttribute('aria-pressed', String(continuousVoiceEnabled));
+      autoBtn.querySelector('span').textContent = continuousVoiceEnabled
+        ? (ar ? 'التوجيه التلقائي: مفعل' : 'Auto Voice: ON')
+        : (ar ? 'تفعيل التوجيه الصوتي المستمر' : 'Continuous Voice Guide');
+      if (continuousVoiceEnabled) speakContext(getContextVoiceText(panelId, ctx), ar, fbEl);
+      else stopVoice(true);
+      syncVoiceDock();
+    });
+    if (continuousVoiceEnabled) speakContext(getContextVoiceText(panelId, ctx), ar, fbEl);
+    syncVoiceDock();
   }
 
   // ==================== AUTOMATIC EMBEDDED 3D VIEWER (FULL-SCREEN ICON ONLY) ====================
@@ -236,10 +226,8 @@
     });
 
     try {
-      if (global.ensureThreeLoaded && !global.THREE) {
-        await global.ensureThreeLoaded();
-      }
-      if (!document.getElementById(boxId)) return; // user navigated away
+      if (global.ensureThreeLoaded && !global.THREE) await global.ensureThreeLoaded();
+      if (!document.getElementById(boxId)) return;
       const eng = global.kfupmEngine;
       if (!eng) throw new Error('Engine unavailable');
 
@@ -260,10 +248,29 @@
     }
   }
 
-  // ==================== MAIN GUEST RENDERER (NO SIMPLE MODE DUPLICATION!) ====================
+  // ==================== PREVIOUS / NEXT JOURNEY NAVIGATION FOOTER (Req #2) ====================
+  function buildPrevNextHtml(panelId, ar) {
+    const idx = GUEST_STAGES.findIndex((s) => s.id === panelId);
+    if (idx < 0) return '';
+    const prev = idx > 0 ? GUEST_STAGES[idx - 1] : null;
+    const next = idx < GUEST_STAGES.length - 1 ? GUEST_STAGES[idx + 1] : null;
+    return `
+      <div class="vg-prevnext-bar">
+        ${prev
+          ? `<button type="button" class="btn vg-pn-btn" data-vg-goto="${prev.id}">${ar ? `السابق: ${prev.ar}` : `Previous: ${prev.en}`}</button>`
+          : `<button type="button" class="btn vg-pn-btn" data-vg-goto="home">${ar ? 'الرئيسية للضيف' : 'Guest Home'}</button>`}
+        ${next
+          ? `<button type="button" class="btn btn-primary vg-pn-btn" data-vg-goto="${next.id}">${ar ? `التالي: ${next.ar}` : `Next: ${next.en}`}</button>`
+          : `<button type="button" class="btn btn-lime vg-pn-btn" data-vg-goto="home">${ar ? 'العودة للرئيسية للضيف' : 'Back to Guest Home'}</button>`}
+      </div>
+    `;
+  }
+
+  // ==================== MAIN RENDERER WITH VERTICAL GUEST SIDEBAR (Req #1) ====================
   function render(host, ctx) {
     clearGuestTimers();
-    stopVoice();
+    stopVoice(false);
+    lastCtx = ctx;
     if (!host) return;
 
     const ar = ctx.isAr();
@@ -272,8 +279,50 @@
       ? ctx.COL_MAP[grad.college_code]
       : { name_ar: grad ? grad.college_ar : '', name_en: grad ? grad.college_en : '', color: '#A3F038' };
 
+    const switchPanel = (pid) => {
+      if (global.kfupmEngine) global.kfupmEngine.stopSimulation();
+      activePanel = pid;
+      render(host, ctx);
+      global.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const sidebarHtml = `
+      <aside class="vg-sidebar" aria-label="${ar ? 'مراحل رحلة الضيف' : 'Guest Journey Navigation'}">
+        <div class="vg-sb-head">
+          <strong>${ar ? 'مراحل رحلة الضيف' : 'Guest Journey'}</strong>
+          <span class="badge badge-lime">${ar ? '7 مراحل' : '7 Stages'}</span>
+        </div>
+        <div class="vg-sb-list">
+          <button type="button" class="vg-sb-item ${activePanel === 'home' ? 'active' : ''}" data-vg-nav="home">
+            <span class="vg-sb-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+            <span>${ar ? 'الرئيسية للضيف' : 'Guest Home'}</span>
+          </button>
+          ${GUEST_STAGES.map((st) => `
+            <button type="button" class="vg-sb-item ${activePanel === st.id ? 'active' : ''}" data-vg-nav="${st.id}">
+              <span class="vg-sb-num">${st.num}</span>
+              <span class="vg-sb-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${st.ico}</svg></span>
+              <span>${ar ? st.ar : st.en}</span>
+            </button>
+          `).join('')}
+        </div>
+      </aside>
+    `;
+
+    host.innerHTML = `
+      <div class="vg-layout-shell">
+        ${sidebarHtml}
+        <div class="vg-main-col" id="vg-main-col"></div>
+      </div>
+    `;
+
+    host.querySelectorAll('[data-vg-nav]').forEach((b) => {
+      b.addEventListener('click', () => switchPanel(b.dataset.vgNav));
+    });
+
+    const mainCol = host.querySelector('#vg-main-col');
+
     if (activePanel === 'home') {
-      host.innerHTML = `
+      mainCol.innerHTML = `
         <div class="vg-shell">
           <section class="vg-hero">
             <img class="vg-hero-bg" src="./assets/landing/ending-ceremony.webp" width="1440" height="720" alt="${ar ? 'حفل تخرج جامعة الملك فهد للبترول والمعادن' : 'KFUPM Graduation Ceremony'}">
@@ -287,18 +336,13 @@
                 </span>
                 ${!grad ? `
                   <div class="vg-hero-invite-actions">
-                    <button type="button" class="btn btn-sm btn-lime" id="vg-scan-qr-btn">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v6h-6"/></svg>
-                      <span>${ar ? 'مسح رمز QR' : 'Scan QR'}</span>
-                    </button>
+                    <button type="button" class="btn btn-sm btn-lime" id="vg-scan-qr-btn">${ar ? 'مسح رمز QR' : 'Scan QR'}</button>
                     <button type="button" class="btn btn-sm" id="vg-demo-inv-btn">${ar ? 'معاينة دعوة نموذجية' : 'Sample Invite'}</button>
                   </div>
                 ` : ''}
               </div>
-
               <h1 class="vg-hero-title">${ar ? 'مرحباً بك في حفل التخرج' : 'Welcome to Graduation Day'}</h1>
               <p class="vg-hero-sub">${ar ? 'دليلك من الوصول إلى الجامعة حتى لقاء خريجك' : 'Your guide from arriving on campus to reuniting with your graduate'}</p>
-
               ${grad ? `
                 <div class="vg-grad-strip" style="border-color:${col.color};">
                   <span class="vg-grad-dot" style="background:${col.color};"></span>
@@ -313,119 +357,58 @@
                   </div>
                 </div>
               ` : ''}
-
-              ${voiceToolbarHtml('home', ar)}
+              ${voiceToolbarHtml(ar)}
             </div>
           </section>
 
-          <!-- 6 VISUAL ILLUSTRATED ACTION CARDS (Req #5) -->
-          <section class="vg-visual-grid" aria-label="${ar ? 'خدمات الضيف الرئيسية' : 'Main Guest Actions'}">
+          <!-- 7 VISUAL ILLUSTRATED GUEST ACTION CARDS (Including Accessibility Visual Card — Req #9) -->
+          <section class="vg-visual-grid">
             <button type="button" class="vg-vcard" data-vg-open="invitation">
-              <div class="vg-vcard-media">
-                <img src="./assets/landing/feat-smart-invites.webp" width="800" height="450" alt="${ar ? 'بطاقة الدعوة الرقمية' : 'Digital Graduation Ticket'}" loading="eager">
-                <span class="vg-vcard-num">01</span>
-              </div>
-              <div class="vg-vcard-body">
-                <strong>${ar ? 'دعوتي' : 'My Invitation'}</strong>
-                <span>${ar ? 'بطاقة التخرج الرقمية ورمز QR' : 'Digital graduation ticket & QR'}</span>
-              </div>
+              <div class="vg-vcard-media"><img src="./assets/landing/feat-smart-invites.webp" width="800" height="450" alt=""><span class="vg-vcard-num">01</span></div>
+              <div class="vg-vcard-body"><strong>${ar ? 'دعوتي' : 'My Invitation'}</strong><span>${ar ? 'بطاقة التخرج الرقمية ورمز QR' : 'Digital graduation ticket & QR'}</span></div>
             </button>
-
             <button type="button" class="vg-vcard" data-vg-open="parking">
-              <div class="vg-vcard-media">
-                <img src="./assets/landing/feat-smartpark.webp" width="800" height="450" alt="${ar ? 'مواقف الضيوف' : 'Guest Parking Building'}" loading="eager">
-                <span class="vg-vcard-num">02</span>
-              </div>
-              <div class="vg-vcard-body">
-                <strong>${ar ? 'أين أوقف سيارتي؟' : 'Where Do I Park?'}</strong>
-                <span>${ar ? 'موقف 59 · P2 · موقف كبار السن' : 'Lot 59 · Lot P2 · Accessible P-ACC'}</span>
-              </div>
+              <div class="vg-vcard-media"><img src="./assets/landing/feat-smartpark.webp" width="800" height="450" alt=""><span class="vg-vcard-num">02</span></div>
+              <div class="vg-vcard-body"><strong>${ar ? 'أين أوقف سيارتي؟' : 'Where Do I Park?'}</strong><span>${ar ? 'موقف 59 · P2 · موقف كبار السن' : 'Lot 59 · Lot P2 · Accessible P-ACC'}</span></div>
             </button>
-
             <button type="button" class="vg-vcard" data-vg-open="bus">
-              <div class="vg-vcard-media">
-                <img src="./assets/landing/feat-shuttlesync.webp" width="800" height="450" alt="${ar ? 'الحافلات الترددية' : 'KFUPM Shuttle Bus'}" loading="eager">
-                <span class="vg-vcard-num">03</span>
-              </div>
-              <div class="vg-vcard-body">
-                <strong>${ar ? 'أين الحافلة؟' : 'Where Is My Bus?'}</strong>
-                <span id="vg-home-bus-eta">${ar ? 'مواعيد الحافلات المباشرة (محاكاة)' : 'Live shuttle countdown (sim)'}</span>
-              </div>
+              <div class="vg-vcard-media"><img src="./assets/landing/feat-shuttlesync.webp" width="800" height="450" alt=""><span class="vg-vcard-num">03</span></div>
+              <div class="vg-vcard-body"><strong>${ar ? 'أين الحافلة؟' : 'Where Is My Bus?'}</strong><span id="vg-home-bus-eta">${ar ? 'مواعيد الحافلات المباشرة (محاكاة)' : 'Live shuttle countdown (sim)'}</span></div>
             </button>
-
             <button type="button" class="vg-vcard" data-vg-open="entrance">
-              <div class="vg-vcard-media">
-                <img src="./assets/landing/campus-3d.webp" width="800" height="450" alt="${ar ? 'بوابات الاستاد' : 'Stadium Guest Entrances'}" loading="lazy">
-                <span class="vg-vcard-num">04</span>
-              </div>
-              <div class="vg-vcard-body">
-                <strong>${ar ? 'من أين أدخل؟' : 'Which Entrance?'}</strong>
-                <span>${ar ? 'جولة دخول بالمنظور الأول للبوابات 1 و 2 و 4' : 'First-person walkthrough for Gates 1, 2 & 4'}</span>
-              </div>
+              <div class="vg-vcard-media"><img src="./assets/landing/campus-3d.webp" width="800" height="450" alt=""><span class="vg-vcard-num">04</span></div>
+              <div class="vg-vcard-body"><strong>${ar ? 'من أين أدخل؟' : 'Which Entrance?'}</strong><span>${ar ? 'جولة ثلاثية الأبعاد للبوابات 1 و 2 و 4' : 'Third-person walkthrough for Gates 1, 2 & 4'}</span></div>
             </button>
-
             <button type="button" class="vg-vcard" data-vg-open="seating">
-              <div class="vg-vcard-media">
-                <img src="./assets/landing/feat-find-seat.webp" width="800" height="450" alt="${ar ? 'مدرجات الضيوف' : 'Guest Spectator Stands'}" loading="lazy">
-                <span class="vg-vcard-num">05</span>
-              </div>
-              <div class="vg-vcard-body">
-                <strong>${ar ? 'أين أجلس؟' : 'Where Do I Sit?'}</strong>
-                <span>${ar ? 'الجلوس متاح حسب الأسبقية' : 'First-come, first-served stands'}</span>
-              </div>
+              <div class="vg-vcard-media"><img src="./assets/landing/feat-find-seat.webp" width="800" height="450" alt=""><span class="vg-vcard-num">05</span></div>
+              <div class="vg-vcard-body"><strong>${ar ? 'أين أجلس؟' : 'Where Do I Sit?'}</strong><span>${ar ? 'الجلوس متاح حسب الأسبقية' : 'First-come, first-served stands'}</span></div>
             </button>
-
             <button type="button" class="vg-vcard" data-vg-open="meeting">
-              <div class="vg-vcard-media">
-                <img src="./assets/landing/feat-guest-radar.webp" width="800" height="450" alt="${ar ? 'نقطة لقاء الخريج' : 'Reunite with Graduate'}" loading="lazy">
-                <span class="vg-vcard-num">06</span>
-              </div>
-              <div class="vg-vcard-body">
-                <strong>${ar ? 'أين أقابل خريجي؟' : 'Where Do We Meet?'}</strong>
-                <span>${ar ? 'نقطة اللقاء بعد الحفل ورادار الضيوف' : 'Post-ceremony meeting point & radar'}</span>
-              </div>
+              <div class="vg-vcard-media"><img src="./assets/landing/feat-guest-radar.webp" width="800" height="450" alt=""><span class="vg-vcard-num">06</span></div>
+              <div class="vg-vcard-body"><strong>${ar ? 'أين أقابل خريجي؟' : 'Where Do We Meet?'}</strong><span>${ar ? 'رادار اللقاء المتصل ونقاط التجمع' : 'Connected reunion radar & meeting points'}</span></div>
+            </button>
+            <button type="button" class="vg-vcard vg-vcard-a11y" data-vg-open="accessibility">
+              <div class="vg-vcard-media"><img src="./assets/landing/role-guest.webp" width="800" height="450" alt=""><span class="vg-vcard-num">07</span></div>
+              <div class="vg-vcard-body"><strong>${ar ? 'خدمات كبار السن وسهولة الوصول' : 'Accessibility & Elderly Support'}</strong><span>${ar ? 'مداخل ميسّرة · مواقف قريبة · عربات نقل مساندة' : 'Accessible gates · Priority parking · Mobility carts'}</span></div>
             </button>
           </section>
-
-          <button type="button" class="vg-a11y-banner" data-vg-open="accessibility">
-            <div class="vg-a11y-left">
-              <span class="vg-a11y-ico" aria-hidden="true">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2"><circle cx="12" cy="4" r="2"/><path d="M6 8h12M12 8v5M9 21l3-8 3 8"/></svg>
-              </span>
-              <div>
-                <strong>${ar ? 'خدمات كبار السن وسهولة الوصول' : 'Accessibility & Elderly Support'}</strong>
-                <span>${ar ? 'البوابة الجنوبية 4 · موقف P-ACC · عربات النقل المساندة' : 'South Gate 4 · Lot P-ACC · Accessible transfer carts'}</span>
-              </div>
-            </div>
-            <span class="vg-a11y-cta">${ar ? 'عرض الخدمات' : 'View Support'}</span>
-          </button>
         </div>
       `;
 
-      wireVoiceToolbar(host, 'home', ctx);
-
+      wireVoiceToolbar(mainCol, 'home', ctx);
       const syncHomeEta = () => {
-        const el = host.querySelector('#vg-home-bus-eta');
+        const el = mainCol.querySelector('#vg-home-bus-eta');
         if (!el || !global.kfupmEngine) return;
         const stId = ctx.state.savedLot === 'lot-consulate' ? 'bus-stop-p2' : 'bus-stop-p4f';
-        const d = global.kfupmEngine.getStationArrivals(stId, 1);
-        const nxt = d.arrivals[0];
-        if (nxt) {
-          el.textContent = `${ar ? friendlyEtaAr(nxt.etaSec, nxt.arrived) : friendlyEtaEn(nxt.etaSec, nxt.arrived)} (${nxt.busId})`;
-        }
+        const nxt = global.kfupmEngine.getStationArrivals(stId, 1).arrivals[0];
+        if (nxt) el.textContent = `${ar ? friendlyEtaAr(nxt.etaSec, nxt.arrived) : friendlyEtaEn(nxt.etaSec, nxt.arrived)} (${nxt.busId})`;
       };
       syncHomeEta();
       liveBusTimer = setInterval(syncHomeEta, 2000);
 
-      host.querySelectorAll('[data-vg-open]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activePanel = btn.dataset.vgOpen;
-          render(host, ctx);
-          global.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-      });
-      host.querySelector('#vg-scan-qr-btn')?.addEventListener('click', () => ctx.openQrScannerModal());
-      host.querySelector('#vg-demo-inv-btn')?.addEventListener('click', () => {
+      mainCol.querySelectorAll('[data-vg-open]').forEach((b) => b.addEventListener('click', () => switchPanel(b.dataset.vgOpen)));
+      mainCol.querySelector('#vg-scan-qr-btn')?.addEventListener('click', () => ctx.openQrScannerModal());
+      mainCol.querySelector('#vg-demo-inv-btn')?.addEventListener('click', () => {
         ctx.state.guestInviteGradId = ctx.GRADUATES[0].id;
         ctx.state.guestSlotNum = 1;
         ctx.saveState();
@@ -435,56 +418,20 @@
       return;
     }
 
-    // ==================== SUB-VIEW SHELL (ZERO SIMPLE MODE BUTTONS!) ====================
-    const tabs = [
-      { id: 'invitation', ar: 'دعوتي', en: 'Invitation' },
-      { id: 'parking', ar: 'المواقف', en: 'Parking' },
-      { id: 'bus', ar: 'الحافلة', en: 'Shuttle' },
-      { id: 'entrance', ar: 'البوابة', en: 'Entrance' },
-      { id: 'seating', ar: 'الجلوس', en: 'Seating' },
-      { id: 'meeting', ar: 'اللقاء', en: 'Meeting' },
-      { id: 'accessibility', ar: 'كبار السن', en: 'Accessibility' }
-    ];
+    if (activePanel === 'invitation') renderInvitationPanel(mainCol, ctx, grad, col, switchPanel);
+    else if (activePanel === 'parking') renderParkingPanel(mainCol, ctx, switchPanel);
+    else if (activePanel === 'bus') renderBusPanel(mainCol, ctx, switchPanel);
+    else if (activePanel === 'entrance') renderEntrancePanel(mainCol, ctx, switchPanel);
+    else if (activePanel === 'seating') renderSeatingPanel(mainCol, ctx, switchPanel);
+    else if (activePanel === 'meeting') renderMeetingPanel(mainCol, ctx, grad, switchPanel);
+    else if (activePanel === 'accessibility') renderAccessibilityPanel(mainCol, ctx, switchPanel);
 
-    host.innerHTML = `
-      <div class="vg-shell">
-        <div class="vg-sub-nav">
-          <button type="button" class="btn btn-sm" id="vg-back-home">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
-            <span>${ar ? 'الرئيسية للضيف' : 'Guest Home'}</span>
-          </button>
-          <div class="vg-sub-tabs">
-            ${tabs.map((tb) => `<button type="button" class="vg-tab-pill ${activePanel === tb.id ? 'active' : ''}" data-vg-tab="${tb.id}">${ar ? tb.ar : tb.en}</button>`).join('')}
-          </div>
-        </div>
-        <div id="vg-panel-body"></div>
-      </div>
-    `;
-
-    host.querySelector('#vg-back-home')?.addEventListener('click', () => {
-      if (global.kfupmEngine) global.kfupmEngine.stopSimulation();
-      activePanel = 'home';
-      render(host, ctx);
+    mainCol.querySelectorAll('[data-vg-goto]').forEach((b) => {
+      b.addEventListener('click', () => switchPanel(b.dataset.vgGoto));
     });
-    host.querySelectorAll('[data-vg-tab]').forEach((b) => {
-      b.addEventListener('click', () => {
-        if (global.kfupmEngine) global.kfupmEngine.stopSimulation();
-        activePanel = b.dataset.vgTab;
-        render(host, ctx);
-      });
-    });
-
-    const body = host.querySelector('#vg-panel-body');
-    if (activePanel === 'invitation') renderInvitationPanel(body, ctx, grad, col);
-    else if (activePanel === 'parking') renderParkingPanel(body, ctx);
-    else if (activePanel === 'bus') renderBusPanel(body, ctx);
-    else if (activePanel === 'entrance') renderEntrancePanel(body, ctx);
-    else if (activePanel === 'seating') renderSeatingPanel(body, ctx);
-    else if (activePanel === 'meeting') renderMeetingPanel(body, ctx, grad);
-    else if (activePanel === 'accessibility') renderAccessibilityPanel(body, ctx);
   }
 
-  // ==================== 1. INVITATION ====================
+  // ==================== 1. PREMIUM INTERACTIVE INVITATION (Req #14) ====================
   function renderInvitationPanel(body, ctx, grad, col) {
     const ar = ctx.isAr();
     const slotNum = Math.min(2, Math.max(1, ctx.state.guestSlotNum || 1));
@@ -492,64 +439,92 @@
     const isPersonal = !!grad;
     const invNum = `KFUPM-57-${displayGrad.id.slice(-4)}-G${slotNum}`;
     const invUrl = ctx.buildInviteUrl(displayGrad.id, slotNum);
+    const cd = global.KFUPathV14Widgets
+      ? global.KFUPathV14Widgets.formatAppointmentCountdown('2027-04-15T20:00:00+03:00', '2027-04-15T23:00:00+03:00', ar)
+      : { text: '' };
 
     body.innerHTML = `
       <div class="vg-card vg-ticket-shell">
         <div class="vg-panel-head" style="margin-bottom:14px;">
-          <h2 style="margin:0;">${ar ? 'دعوتي الرقمية' : 'My Digital Invitation'}</h2>
-          ${voiceToolbarHtml('invitation', ar)}
+          <div>
+            <span class="vg-badge-lime">${ar ? 'المرحلة 1 · بطاقة الدعوة الرقمية' : 'Stage 1 · Digital Event Ticket'}</span>
+            <h2 style="margin:6px 0 0;">${ar ? 'دعوتي الرقمية' : 'My Digital Invitation'}</h2>
+          </div>
+          ${voiceToolbarHtml(ar)}
         </div>
+
         <div class="vg-ticket" style="--vg-col:${col.color};">
           <div class="vg-ticket-top">
             <div class="vg-ticket-brand">
               <img src="${ctx.LOGO_URI}" alt="KFUPath" width="112" height="30" style="height:28px;width:auto;">
               <span class="vg-ticket-uni">${ar ? 'جامعة الملك فهد للبترول والمعادن' : 'KFUPM'}</span>
             </div>
-            <span class="vg-badge-lime">${isPersonal ? (ar ? `ضيف #${slotNum} من 2` : `Guest #${slotNum} of 2`) : (ar ? 'بطاقة نموذجية' : 'Prototype Sample')}</span>
+            <span class="vg-badge-lime">${isPersonal ? (ar ? `ضيف #${slotNum} من 2` : `Guest #${slotNum} of 2`) : (ar ? 'بطاقة نموذجية' : 'Prototype Pass')}</span>
           </div>
+
           <div class="vg-ticket-main">
             <div class="vg-ticket-info">
-              <span class="vg-muted-lbl">${ar ? 'حفل التخرج — دفعة 57' : 'Graduation Ceremony — Batch 57'}</span>
+              <span class="vg-muted-lbl">${ar ? 'حفل التخرج السنوي — دفعة 57' : 'Annual Graduation Ceremony — Batch 57'}</span>
               <h3 class="vg-ticket-grad">${esc(ar ? displayGrad.name_ar : displayGrad.name_en)}</h3>
               <p class="vg-ticket-college" style="color:${col.color};">${esc(ar ? displayGrad.college_ar : displayGrad.college_en)} (${displayGrad.college_code})</p>
+
               <div class="vg-ticket-meta-grid">
-                <div><span>${ar ? 'التاريخ' : 'Date'}</span><strong>${ar ? '15 أبريل 2027' : 'Apr 15, 2027'}</strong></div>
-                <div><span>${ar ? 'الوقت' : 'Time'}</span><strong>${ar ? '8:00 مساءً' : '8:00 PM'}</strong></div>
-                <div><span>${ar ? 'رقم الدعوة' : 'Pass No.'}</span><strong>${esc(invNum)}</strong></div>
-                <div><span>${ar ? 'الجلوس' : 'Seating'}</span><strong>${ar ? 'حسب الأسبقية' : 'First-Come, First-Served'}</strong></div>
+                <div><span>${ar ? 'تاريخ ووقت الحفل' : 'Ceremony Date & Time'}</span><strong>${ar ? '15 أبريل 2027 · 8:00 م' : 'Apr 15, 2027 · 8:00 PM'}</strong></div>
+                <div><span>${ar ? 'العد التنازلي للحفل' : 'Countdown'}</span><strong style="color:#a3f038;">${esc(cd.text)}</strong></div>
+                <div><span>${ar ? 'رقم الدعوة' : 'Invitation No.'}</span><strong>${esc(invNum)}</strong></div>
+                <button type="button" class="vg-ticket-loc-btn" id="vg-inv-loc-tile">
+                  <span>${ar ? 'الموقع (اضغط للمعاينة 3D)' : 'Location (Tap for 3D)'}</span>
+                  <strong>${ar ? 'الاستاد الرياضي (مبنى 36)' : 'KFUPM Stadium (B36)'}</strong>
+                </button>
               </div>
             </div>
-            <div class="vg-ticket-qr">
+
+            <button type="button" class="vg-ticket-qr vg-qr-click" id="vg-qr-enlarge-btn" aria-label="${ar ? 'اضغط لتكبير رمز QR' : 'Tap to enlarge QR code'}">
               <div class="vg-qr-box" id="vg-qr-box"></div>
               <span class="vg-qr-cap">${esc(invNum)}</span>
-            </div>
+              <span class="vg-qr-tap-hint">${ar ? 'اضغط للتكبير' : 'Tap to enlarge'}</span>
+            </button>
           </div>
+
+          <div id="vg-inv-3d-host" hidden style="margin-top:16px;"></div>
+
           <div class="vg-ticket-foot">
             <div class="vg-ticket-btns">
-              <button type="button" class="btn btn-primary" id="vg-inv-dl">${ar ? 'تحميل الدعوة' : 'Download'}</button>
-              <button type="button" class="btn btn-lime" id="vg-inv-wa">${ar ? 'مشاركة واتساب' : 'WhatsApp'}</button>
-              ${!isPersonal ? `<button type="button" class="btn" id="vg-inv-scan">${ar ? 'مسح QR' : 'Scan QR'}</button>` : ''}
+              <button type="button" class="btn btn-primary" id="vg-inv-dl">${ar ? 'تحميل الدعوة' : 'Download Invitation'}</button>
+              <button type="button" class="btn btn-lime" id="vg-inv-wa">${ar ? 'مشاركة عبر واتساب' : 'Share via WhatsApp'}</button>
+              <button type="button" class="btn" id="vg-inv-view-loc">${ar ? 'عرض الموقع 3D' : 'View Location'}</button>
             </div>
-            <p class="vg-disclaimer">${ar ? 'بطاقة نموذج أولي توضيحية (حد أقصى دعوتين لكل خريج) — لا تُغني عن تذكرة الدخول الرسمية.' : 'Prototype pass (max 2 per graduate) — distinct from official university admission credentials.'}</p>
+            <p class="vg-disclaimer">${ar ? 'بطاقة نموذج أولي توضيحية (حد أقصى دعوتين لكل خريج) — ليست تذكرة دخول رسمية.' : 'Illustrative prototype ticket (max 2 guests per graduate) — not an official admission credential.'}</p>
           </div>
         </div>
+        ${buildPrevNextHtml('invitation', ar)}
       </div>
     `;
 
     wireVoiceToolbar(body, 'invitation', ctx);
     if (typeof ctx.renderRealQr === 'function') ctx.renderRealQr(body.querySelector('#vg-qr-box'), invUrl, 136);
+
+    const openLoc3D = () => {
+      const h = body.querySelector('#vg-inv-3d-host');
+      if (h) {
+        h.hidden = false;
+        mountAutoGuest3D(h, 'guest-seating-cinematic', ar ? 'الاستاد الرياضي (مبنى 36) وبوابات الضيوف' : 'KFUPM Stadium (B36) & Guest Entrances', ctx);
+      }
+    };
+    body.querySelector('#vg-inv-loc-tile')?.addEventListener('click', openLoc3D);
+    body.querySelector('#vg-inv-view-loc')?.addEventListener('click', openLoc3D);
+    body.querySelector('#vg-qr-enlarge-btn')?.addEventListener('click', () => {
+      global.KFUPathV14Widgets?.openQrEnlargeModal(invUrl, invNum, ar, ctx.renderRealQr);
+    });
     body.querySelector('#vg-inv-dl')?.addEventListener('click', () => ctx.downloadGuestInvitationPNG?.(displayGrad, slotNum, invNum));
     body.querySelector('#vg-inv-wa')?.addEventListener('click', () => {
-      const msg = ar
-        ? `دعوة حفل تخرج دفعة 57 — ${displayGrad.name_ar} (${invNum})\n${invUrl}`
-        : `KFUPM Batch 57 Graduation Invitation — ${displayGrad.name_en} (${invNum})\n${invUrl}`;
+      const msg = ar ? `دعوة حفل تخرج دفعة 57 — ${displayGrad.name_ar} (${invNum})\n${invUrl}` : `KFUPM Batch 57 Invitation — ${displayGrad.name_en} (${invNum})\n${invUrl}`;
       global.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     });
-    body.querySelector('#vg-inv-scan')?.addEventListener('click', () => ctx.openQrScannerModal());
   }
 
-  // ==================== 2. GUEST PARKING — 3 INTERACTIVE EXPERIENCES (NO REDIRECT!) ====================
-  function renderParkingPanel(body, ctx) {
+  // ==================== 2. GUEST PARKING ====================
+  function renderParkingPanel(body, ctx, switchPanel) {
     const ar = ctx.isAr();
     const lots = [
       { id: 'lot-59', simType: 'guest-park-59', color: '#2563EB', avail: 64,
@@ -564,11 +539,10 @@
         cap_ar: 'مسار الوصول إلى المواقف الخارجية P2 والتوجه لمحطة الحافلات', cap_en: 'Arriving at Outdoor Lot P2 and walking to Shelter 2' },
       { id: 'lot-pacc', simType: 'guest-park-pacc', color: '#16A34A', avail: 35,
         title_ar: 'موقف كبار السن وذوي الإعاقة (P-ACC)', title_en: 'Elderly & Accessible Lot (P-ACC)',
-        ent_ar: 'أقرب نقطة للبوابة الجنوبية 4 (مقترح/توضيحي)', ent_en: 'Closest to South Gate 4 (illustrative)',
+        ent_ar: 'أقرب نقطة للبوابة الجنوبية 4 (مقترح)', ent_en: 'Closest to South Gate 4 (illustrative)',
         shuttle_ar: 'مسار ميسّر مباشر نحو البوابة الجنوبية 4', shuttle_en: 'Direct accessible path to South Gate 4',
         cap_ar: 'مسار الوصول الميسّر نحو موقف كبار السن قرب البوابة 4', cap_en: 'Accessible arrival near South Gate 4' }
     ];
-
     const activeLot = lots.find((l) => l.id === selectedGuestPark) || lots[0];
     const savedLot = lots.find((l) => l.id === ctx.state.savedLot);
 
@@ -576,21 +550,21 @@
       <div class="vg-card">
         <div class="vg-panel-head">
           <div>
-            <span class="vg-badge-lime">${ar ? 'مواقف الضيوف · عرض تلقائي 3D' : 'Guest Parking · Automatic 3D Guide'}</span>
+            <span class="vg-badge-lime">${ar ? 'المرحلة 2 · مواقف الضيوف' : 'Stage 2 · Guest Parking'}</span>
             <h2>${ar ? 'أين أوقف سيارتي؟' : 'Where Do I Park?'}</h2>
           </div>
-          ${voiceToolbarHtml('parking', ar)}
+          ${voiceToolbarHtml(ar)}
         </div>
 
+        ${global.KFUPathV14Widgets ? global.KFUPathV14Widgets.renderIllustratedParkingRoute({ ar, lotName: ar ? activeLot.title_ar : activeLot.title_en }) : ''}
         <div id="vg-park-3d-host"></div>
 
         ${savedLot ? `
           <div class="vg-return-banner" id="vg-saved-confirm">
             <div>
-              <strong>${ar ? 'تم حفظ موقع سيارتك (ReturnPath):' : 'Saved Car Location (ReturnPath):'}</strong>
+              <strong>${ar ? 'موقع سيارتك المحفوظ (ReturnPath):' : 'Saved Car Location (ReturnPath):'}</strong>
               <span>${esc(ar ? savedLot.title_ar : savedLot.title_en)} — ${esc(ar ? savedLot.shuttle_ar : savedLot.shuttle_en)}</span>
             </div>
-            <button type="button" class="btn btn-sm btn-lime" id="vg-next-to-bus">${ar ? 'الخطوة التالية: أين الحافلة؟' : 'Next: Where Is My Bus?'}</button>
           </div>
         ` : ''}
 
@@ -599,7 +573,7 @@
             const isSelected = selectedGuestPark === l.id;
             const isSaved = ctx.state.savedLot === l.id;
             return `
-              <div class="vg-lot-card ${isSelected ? 'is-selected' : ''} ${isSaved ? 'is-saved' : ''}" data-vg-pick-lot="${l.id}">
+              <div class="vg-lot-card ${isSelected ? 'is-selected' : ''} ${isSaved ? 'is-saved' : ''}">
                 <div class="vg-lot-top">
                   <strong>${esc(ar ? l.title_ar : l.title_en)}</strong>
                   <span class="vg-pct-chip" style="border-color:${l.color};">${l.avail}% ${ar ? 'محاكاة' : 'sim'}</span>
@@ -608,83 +582,49 @@
                 <p class="vg-lot-meta">${esc(ar ? l.ent_ar : l.ent_en)}</p>
                 <p class="vg-lot-meta"><strong>${esc(ar ? l.shuttle_ar : l.shuttle_en)}</strong></p>
                 <div class="vg-lot-btns">
-                  <button type="button" class="btn btn-sm ${isSaved ? 'btn-primary' : 'btn-lime'}" data-vg-save-lot="${l.id}">
-                    ${isSaved ? (ar ? 'تم الحفظ' : 'Saved') : (ar ? 'حفظ موقع سيارتي' : 'Save My Parking')}
-                  </button>
+                  <button type="button" class="btn btn-sm ${isSaved ? 'btn-primary' : 'btn-lime'}" data-vg-save-lot="${l.id}">${isSaved ? (ar ? 'تم الحفظ' : 'Saved') : (ar ? 'حفظ موقع سيارتي' : 'Save My Parking')}</button>
                   <button type="button" class="btn btn-sm" data-vg-focus-lot="${l.id}">${ar ? 'عرض على الخريطة' : 'Show on Map'}</button>
                 </div>
               </div>
             `;
           }).join('')}
         </div>
-        <p class="vg-disclaimer" style="margin-top:12px;">${ar ? 'توضيح: نسب الإشغال محاكاة توضيحية ولا يتم تخصيص رقم موقف فردي للسيارة.' : 'Note: Availability is simulated; no individual parking space numbers are assigned.'}</p>
+        ${buildPrevNextHtml('parking', ar)}
       </div>
     `;
 
     wireVoiceToolbar(body, 'parking', ctx);
-    // Automatically start 3D demonstration for the selected parking facility!
     mountAutoGuest3D(body.querySelector('#vg-park-3d-host'), activeLot.simType, ar ? activeLot.cap_ar : activeLot.cap_en, ctx);
 
-    // Show on Map stays ON THIS PAGE and updates the embedded 3D viewer! (Req #8)
-    body.querySelectorAll('[data-vg-focus-lot]').forEach((b) => {
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        selectedGuestPark = b.dataset.vgFocusLot;
-        renderParkingPanel(body, ctx);
-      });
-    });
-    // Save My Parking stays ON THIS PAGE and updates ReturnPath! (Req #8)
-    body.querySelectorAll('[data-vg-save-lot]').forEach((b) => {
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const lid = b.dataset.vgSaveLot;
-        ctx.state.savedLot = lid;
-        selectedGuestPark = lid;
-        ctx.saveState();
-        ctx.toast(ar ? 'تم حفظ موقع سيارتك في ReturnPath' : 'Parking location saved to ReturnPath');
-        renderParkingPanel(body, ctx);
-      });
-    });
-    body.querySelector('#vg-next-to-bus')?.addEventListener('click', () => {
-      activePanel = 'bus';
-      render(body.closest('#guest-host'), ctx);
-    });
+    body.querySelectorAll('[data-vg-focus-lot]').forEach((b) => b.addEventListener('click', () => { selectedGuestPark = b.dataset.vgFocusLot; renderParkingPanel(body, ctx, switchPanel); }));
+    body.querySelectorAll('[data-vg-save-lot]').forEach((b) => b.addEventListener('click', () => {
+      ctx.state.savedLot = b.dataset.vgSaveLot; selectedGuestPark = b.dataset.vgSaveLot; ctx.saveState();
+      ctx.toast(ar ? 'تم حفظ موقع سيارتك في ReturnPath' : 'Parking location saved');
+      renderParkingPanel(body, ctx, switchPanel);
+    }));
+    body.querySelectorAll('[data-vg-goto]').forEach((b) => b.addEventListener('click', () => switchPanel(b.dataset.vgGoto)));
   }
 
-  // ==================== 3. GUEST SHUTTLE — VISUAL + AUTO 3D + FIXED 54-BUS COUNTDOWNS ====================
+  // ==================== 3. GUEST SHUTTLE ====================
   function renderBusPanel(body, ctx) {
     const ar = ctx.isAr();
     const stationId = ctx.state.savedLot === 'lot-consulate' ? 'bus-stop-p2' : 'bus-stop-p4f';
-
     body.innerHTML = `
       <div class="vg-card">
         <div class="vg-panel-head">
           <div>
-            <span class="vg-badge-lime">${ar ? 'أسطول 54 حافلة ترددية · محاكاة مباشرة' : '54-Bus Shared Fleet · Live Simulation'}</span>
+            <span class="vg-badge-lime">${ar ? 'المرحلة 3 · أسطول 54 حافلة (محاكاة)' : 'Stage 3 · 54-Bus Fleet (Simulated)'}</span>
             <h2>${ar ? 'أين الحافلة؟' : 'Where Is My Bus?'}</h2>
           </div>
-          ${voiceToolbarHtml('bus', ar)}
+          ${voiceToolbarHtml(ar)}
         </div>
-
         <div id="vg-bus-live-box"></div>
         <div id="vg-bus-3d-host"></div>
-
-        <div class="vg-walk-steps">
-          <div class="vg-walk-step"><strong>1</strong><span>${ar ? 'توجه إلى محطة الانتظار المكيفة' : 'Walk to the glass shuttle shelter'}</span></div>
-          <div class="vg-walk-step"><strong>2</strong><span>${ar ? 'اصعد الحافلة نحو الاستاد' : 'Board the Stadium shuttle'}</span></div>
-          <div class="vg-walk-step"><strong>3</strong><span>${ar ? 'انزل عند محطة الاستاد الشرقية' : 'Exit at Stadium East Hub'}</span></div>
-        </div>
+        ${buildPrevNextHtml('bus', ar)}
       </div>
     `;
-
     wireVoiceToolbar(body, 'bus', ctx);
-    // Automatically show shuttle boarding & journey in embedded 3D viewer!
-    mountAutoGuest3D(
-      body.querySelector('#vg-bus-3d-host'),
-      'shuttle-ride',
-      ar ? 'مسار الحافلة الترددية من المحطة حتى نقطة نزول الاستاد' : 'Shuttle ride from shelter to Stadium East Drop-Off',
-      ctx
-    );
+    mountAutoGuest3D(body.querySelector('#vg-bus-3d-host'), 'shuttle-ride', ar ? 'مسار الحافلة الترددية من المحطة حتى الاستاد' : 'Shuttle ride from shelter to Stadium', ctx);
 
     const updateLive = () => {
       const box = body.querySelector('#vg-bus-live-box');
@@ -695,25 +635,15 @@
         <div class="vg-bus-hero-card">
           <div class="vg-bus-hero-top">
             <div>
-              <span class="vg-muted-lbl">${ar ? 'الخطوة التالية · محطة الركوب' : 'Next Step · Pickup Station'}</span>
+              <span class="vg-muted-lbl">${ar ? 'محطة الركوب' : 'Pickup Station'}</span>
               <strong class="vg-bus-st-name">${esc(ar ? data.name_ar : data.name_en)}</strong>
               <span class="vg-bus-dest">${ar ? 'الوجهة:' : 'Destination:'} ${esc(ar ? data.dest_ar : data.dest_en)}</span>
             </div>
             ${next ? `<div class="vg-bus-big-num">${esc(next.busId)}</div>` : ''}
           </div>
-          ${next ? `
-            <div class="vg-bus-big-eta ${next.arrived ? 'arrived' : ''}">
-              ${ar ? friendlyEtaAr(next.etaSec, next.arrived) : friendlyEtaEn(next.etaSec, next.arrived)}
-            </div>
-          ` : ''}
+          ${next ? `<div class="vg-bus-big-eta ${next.arrived ? 'arrived' : ''}">${ar ? friendlyEtaAr(next.etaSec, next.arrived) : friendlyEtaEn(next.etaSec, next.arrived)}</div>` : ''}
           <div class="vg-bus-next3">
-            ${data.arrivals.map((a) => `
-              <div class="vg-bus-row">
-                <span class="vg-dot" style="background:${a.accentHex};"></span>
-                <strong>${esc(a.busId)}</strong>
-                <span>${formatMMSS(a.etaSec, a.arrived, ar)}</span>
-              </div>
-            `).join('')}
+            ${data.arrivals.map((a) => `<div class="vg-bus-row"><span class="vg-dot" style="background:${a.accentHex};"></span><strong>${esc(a.busId)}</strong><span>${formatMMSS(a.etaSec, a.arrived, ar)}</span></div>`).join('')}
           </div>
         </div>
       `;
@@ -722,19 +652,13 @@
     liveBusTimer = setInterval(updateLive, 1000);
   }
 
-  // ==================== 4. GUEST ENTRANCES — FIRST-PERSON POV WALKTHROUGH (GATES 1, 2, 4) ====================
-  function renderEntrancePanel(body, ctx) {
+  // ==================== 4. GUEST ENTRANCES — THIRD-PERSON POV (Req #3) ====================
+  function renderEntrancePanel(body, ctx, switchPanel) {
     const ar = ctx.isAr();
     const gates = [
-      { id: 'gate-1', simType: 'guest-gate-1-fpv', num: '1', color: '#A3F038',
-        title_ar: 'البوابة الغربية 1', title_en: 'West Gate 1',
-        who_ar: 'بوابة الضيوف (فئة 1 — حسب الدليل)', who_en: 'Guest Gate (Cat 1 — per guide)' },
-      { id: 'gate-2', simType: 'guest-gate-2-fpv', num: '2', color: '#38BDF8',
-        title_ar: 'البوابة الشمالية 2', title_en: 'North Gate 2',
-        who_ar: 'بوابة الضيوف (فئة 2 — حسب الدليل)', who_en: 'Guest Gate (Cat 2 — per guide)' },
-      { id: 'gate-4', simType: 'guest-gate-4-fpv', num: '4', color: '#4ADE80',
-        title_ar: 'البوابة الجنوبية 4', title_en: 'South Gate 4',
-        who_ar: 'كبار السن وسهولة الوصول', who_en: 'Elderly & Accessible Entry' }
+      { id: 'gate-1', simType: 'guest-gate-1-tpv', num: '1', color: '#A3F038', title_ar: 'البوابة الغربية 1', title_en: 'West Gate 1', who_ar: 'ضيوف الفئة 1', who_en: 'Category 1 Guests' },
+      { id: 'gate-2', simType: 'guest-gate-2-tpv', num: '2', color: '#38BDF8', title_ar: 'البوابة الشمالية 2', title_en: 'North Gate 2', who_ar: 'ضيوف الفئة 2', who_en: 'Category 2 Guests' },
+      { id: 'gate-4', simType: 'guest-gate-4-tpv', num: '4', color: '#4ADE80', title_ar: 'البوابة الجنوبية 4', title_en: 'South Gate 4', who_ar: 'كبار السن وسهولة الوصول', who_en: 'Elderly & Accessible' }
     ];
     const activeGate = gates.find((g) => g.id === selectedGuestGate) || gates[0];
 
@@ -742,201 +666,194 @@
       <div class="vg-card">
         <div class="vg-panel-head">
           <div>
-            <span class="vg-badge-lime">${ar ? 'جولة دخول بالمنظور الأول (POV)' : 'First-Person Walkthrough (POV)'}</span>
+            <span class="vg-badge-lime">${ar ? 'المرحلة 4 · جولة دخول ثلاثية الأبعاد (منظور الشخص الثالث)' : 'Stage 4 · Third-Person Gate Walkthrough'}</span>
             <h2>${ar ? 'من أين أدخل؟' : 'Which Entrance?'}</h2>
           </div>
-          ${voiceToolbarHtml('entrance', ar)}
+          ${voiceToolbarHtml(ar)}
         </div>
-
         <div class="vg-gates-grid" style="margin-bottom:16px;">
           ${gates.map((g) => `
             <button type="button" class="vg-gate-card ${selectedGuestGate === g.id ? 'active' : ''}" data-vg-gate="${g.id}">
               <div class="vg-gate-num" style="border-color:${g.color};color:${g.color};">${g.num}</div>
-              <div>
-                <strong>${esc(ar ? g.title_ar : g.title_en)}</strong>
-                <span class="vg-gate-who">${esc(ar ? g.who_ar : g.who_en)}</span>
-              </div>
+              <div><strong>${esc(ar ? g.title_ar : g.title_en)}</strong><span class="vg-gate-who">${esc(ar ? g.who_ar : g.who_en)}</span></div>
             </button>
           `).join('')}
         </div>
-
         <div id="vg-gate-3d-host"></div>
-
-        <p class="vg-disclaimer" style="margin-top:12px;">
-          ${ar
-            ? 'البوابة الشرقية 3 مخصصة للخريجين فقط. تصنيف البوابات في النموذج توضيحي ويخضع للتأكيد الرسمي يوم الحفل.'
-            : 'East Gate 3 is for graduates only. Modeled gate categories are illustrative and subject to official ceremony-day confirmation.'}
-        </p>
+        <p class="vg-disclaimer" style="margin-top:12px;">${ar ? 'البوابة الشرقية 3 مخصصة للخريجين فقط.' : 'East Gate 3 is reserved for graduates only.'}</p>
+        ${buildPrevNextHtml('entrance', ar)}
       </div>
     `;
-
     wireVoiceToolbar(body, 'entrance', ctx);
-    // Automatically run First-Person POV walkthrough physically passing through the selected open Blender gate!
-    mountAutoGuest3D(
-      body.querySelector('#vg-gate-3d-host'),
-      activeGate.simType,
-      ar ? `منظور المشي الشخصي عبر ${activeGate.title_ar} إلى داخل الاستاد` : `First-person entry through ${activeGate.title_en} into the stadium`,
-      ctx
-    );
-
-    body.querySelectorAll('[data-vg-gate]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        selectedGuestGate = btn.dataset.vgGate;
-        renderEntrancePanel(body, ctx);
-      });
-    });
+    mountAutoGuest3D(body.querySelector('#vg-gate-3d-host'), activeGate.simType, ar ? `دخول ${activeGate.title_ar} بمنظور الشخص الثالث نحو المدرجات` : `Third-person walkthrough through ${activeGate.title_en}`, ctx);
+    body.querySelectorAll('[data-vg-gate]').forEach((b) => b.addEventListener('click', () => { selectedGuestGate = b.dataset.vgGate; renderEntrancePanel(body, ctx, switchPanel); }));
+    body.querySelectorAll('[data-vg-goto]').forEach((b) => b.addEventListener('click', () => switchPanel(b.dataset.vgGoto)));
   }
 
-  // ==================== 5. REDESIGNED WHERE DO I SIT? (ZERO GRADUATES-ONLY CARD!) ====================
-  function renderSeatingPanel(body, ctx) {
+  // ==================== 5. GUEST SEATING — INTERACTIVE 2D STADIUM PLAN (Req #13) ====================
+  function renderSeatingPanel(body, ctx, switchPanel) {
     const ar = ctx.isAr();
+    const secLabels = {
+      north: ar ? 'المدرج الشمالي للضيوف — الدخول عبر البوابة 2 (جلوس حر)' : 'North Guest Stand — Enter via Gate 2 (Free Seating)',
+      south: ar ? 'المدرج الجنوبي والميسّر — الدخول عبر البوابة 4 (جلوس حر)' : 'South & Accessible Stand — Enter via Gate 4 (Free Seating)',
+      west:  ar ? 'المدرج الغربي للضيوف — الدخول عبر البوابة 1 (جلوس حر)' : 'West Guest Stand — Enter via Gate 1 (Free Seating)'
+    };
+
     body.innerHTML = `
       <div class="vg-card">
         <div class="vg-panel-head">
           <div>
-            <span class="vg-badge-lime">${ar ? 'مدرجات الضيوف · جلوس حر' : 'Guest Spectator Stands · Free Seating'}</span>
+            <span class="vg-badge-lime">${ar ? 'المرحلة 5 · مدرجات الضيوف (جلوس حر)' : 'Stage 5 · Guest Spectator Stands'}</span>
             <h2>${ar ? 'أين أجلس؟' : 'Where Do I Sit?'}</h2>
             <p class="vg-seat-headline">${ar ? 'الجلوس متاح في مدرجات الضيوف حسب الأسبقية.' : 'Guest seating is available on a first-come, first-served basis.'}</p>
           </div>
-          ${voiceToolbarHtml('seating', ar)}
+          ${voiceToolbarHtml(ar)}
         </div>
 
         <div id="vg-seat-3d-host"></div>
-
-        <!-- Compact Illustrated Guest Seating Diagram (No Graduates-Only text wall!) -->
-        <div class="vg-seat-diagram-card">
-          <svg width="560" height="160" viewBox="0 0 560 160" class="vg-seat-svg" role="img" aria-label="${ar ? 'مخطط مدرجات الضيوف' : 'Guest spectator seating diagram'}">
-            <rect x="6" y="6" width="548" height="148" rx="74" fill="#062213" stroke="rgba(163,240,56,0.35)" stroke-width="2"/>
-            <!-- Highlighted North & South Guest Spectator Stands -->
-            <path d="M120 18 H440 A50 50 0 0 1 488 52 H72 A50 50 0 0 1 120 18 Z" fill="rgba(163,240,56,0.28)" stroke="#A3F038" stroke-width="2.5"/>
-            <text x="280" y="40" text-anchor="middle" fill="#E8FFBE" font-size="13" font-weight="800">${ar ? 'مدرج الضيوف الشمالي (جلوس حر)' : 'North Guest Stand (Free Seating)'}</text>
-            <path d="M72 108 H488 A50 50 0 0 1 440 142 H120 A50 50 0 0 1 72 108 Z" fill="rgba(163,240,56,0.28)" stroke="#A3F038" stroke-width="2.5"/>
-            <text x="280" y="130" text-anchor="middle" fill="#E8FFBE" font-size="13" font-weight="800">${ar ? 'مدرج الضيوف الجنوبي والميسّر (جلوس حر)' : 'South & Accessible Guest Stand (Free Seating)'}</text>
-            <!-- Stage indicator on West -->
-            <rect x="40" y="60" width="54" height="40" rx="8" fill="#0b3d23" stroke="#A3F038" stroke-width="2"/>
-            <text x="67" y="84" text-anchor="middle" fill="#A3F038" font-size="11" font-weight="800">${ar ? 'المنصة' : 'Stage'}</text>
-            <!-- Dimmed field -->
-            <rect x="114" y="60" width="356" height="40" rx="10" fill="rgba(255,255,255,0.05)"/>
-          </svg>
+        <div class="vg-seat-sec-badge" id="vg-seat-sec-badge">${esc(secLabels[selectedStandSec])}</div>
+        <div id="vg-stadium-plan-host">
+          ${global.KFUPathV14Widgets ? global.KFUPathV14Widgets.renderRealistic2DStadiumPlan({ ar, mode: 'guest', activeSection: selectedStandSec }) : ''}
         </div>
+        ${buildPrevNextHtml('seating', ar)}
       </div>
     `;
 
     wireVoiceToolbar(body, 'seating', ctx);
-    // Automatically run Cinematic Guest Seating: Overview -> Highlight Stands -> First-Person Spectator View Facing Stage!
-    mountAutoGuest3D(
-      body.querySelector('#vg-seat-3d-host'),
-      'guest-seating-cinematic',
-      ar ? 'نظرة على مدرجات الضيوف المضيئة ثم منظور الجلوس أمام منصة التخرج' : 'Guest spectator stands overview transitioning to first-person stage view',
-      ctx
-    );
+    mountAutoGuest3D(body.querySelector('#vg-seat-3d-host'), 'guest-seating-cinematic', ar ? 'مدرجات الضيوف المضيئة ومنظور المشاهدة نحو منصة التخرج' : 'Highlighted guest stands transitioning to stage view', ctx);
+
+    body.querySelectorAll('[data-stand-sec]').forEach((g) => {
+      g.addEventListener('click', () => {
+        selectedStandSec = g.getAttribute('data-stand-sec');
+        const badge = body.querySelector('#vg-seat-sec-badge');
+        if (badge) badge.textContent = secLabels[selectedStandSec];
+        body.querySelectorAll('[data-stand-sec]').forEach((el) => el.classList.toggle('is-active', el.getAttribute('data-stand-sec') === selectedStandSec));
+        if (global.kfupmEngine && global.kfupmEngine.focusGuestStandSection) {
+          global.kfupmEngine.focusGuestStandSection(selectedStandSec);
+        }
+      });
+    });
   }
 
-  // ==================== 6. POST-CEREMONY MEETING & RADAR ====================
+  // ==================== 6. CONNECTED REUNION MEETING (NO RETURN TO PARKING BUTTON! — Req #2 & #11) ====================
   function renderMeetingPanel(body, ctx, grad) {
     const ar = ctx.isAr();
-    const points = [
-      { id: 'water-tower', ar: 'ساحة برج الجامعة الأيقوني', en: 'KFUPM Water Tower Plaza', walk_ar: '5–7 دقائق مشياً', walk_en: '5–7 min walk' },
-      { id: 'bus-stop-stadium', ar: 'ساحة اللقاء شرق الاستاد', en: 'Main Meeting Plaza (East)', walk_ar: '2–3 دقائق مشياً', walk_en: '2–3 min walk' }
-    ];
-
     body.innerHTML = `
       <div class="vg-card">
         <div class="vg-panel-head">
           <div>
-            <span class="vg-badge-lime">${ar ? 'رادار اللقاء الإرشادي (محاكاة)' : 'Meeting Guidance Radar (Simulated)'}</span>
+            <span class="vg-badge-lime">${ar ? 'المرحلة 6 · رادار اللقاء المتصل' : 'Stage 6 · Connected Reunion Radar'}</span>
             <h2>${ar ? 'أين أقابل خريجي؟' : 'Where Do We Meet?'}</h2>
           </div>
-          ${voiceToolbarHtml('meeting', ar)}
+          ${voiceToolbarHtml(ar)}
         </div>
-
-        <div class="vg-meet-grid">
-          <div class="vg-radar-box">
-            <svg width="280" height="280" viewBox="0 0 280 280" class="vg-radar-svg" role="img" aria-label="${ar ? 'رادار نقطة اللقاء' : 'Simulated meeting radar'}">
-              <circle cx="140" cy="140" r="120" fill="#04150c" stroke="rgba(163,240,56,0.28)" stroke-width="1.5"/>
-              <circle cx="140" cy="140" r="82" fill="none" stroke="rgba(163,240,56,0.22)" stroke-dasharray="4 4"/>
-              <circle cx="140" cy="140" r="44" fill="none" stroke="rgba(163,240,56,0.25)"/>
-              <circle cx="140" cy="140" r="10" fill="#A3F038"/>
-              <text x="140" y="164" text-anchor="middle" fill="#E8FFBE" font-size="11" font-weight="700">${ar ? 'نقطة اللقاء' : 'Meeting Point'}</text>
-              <circle cx="88" cy="86" r="8" fill="#38BDF8" stroke="#fff" stroke-width="2"/>
-              <text x="88" y="72" text-anchor="middle" fill="#BAE6FD" font-size="11" font-weight="700">${grad ? esc(ar ? grad.name_ar.split(' ')[0] : grad.name_en.split(' ')[0]) : (ar ? 'الخريج' : 'Graduate')}</text>
-              <circle cx="204" cy="98" r="8" fill="#FBBF24" stroke="#fff" stroke-width="2"/>
-              <text x="204" y="84" text-anchor="middle" fill="#FEF3C7" font-size="11" font-weight="700">${ar ? 'ضيف 1' : 'Guest 1'}</text>
-              <circle cx="192" cy="196" r="8" fill="#C084FC" stroke="#fff" stroke-width="2"/>
-              <text x="192" y="216" text-anchor="middle" fill="#F3E8FF" font-size="11" font-weight="700">${ar ? 'ضيف 2' : 'Guest 2'}</text>
-            </svg>
-            <span class="vg-sim-pill">${ar ? 'محاكاة إرشادية — بدون تتبع GPS حي بين الأجهزة' : 'Simulated guidance — no live cross-device GPS'}</span>
-          </div>
-
-          <div class="vg-meet-controls">
-            <div class="vg-pt-list">
-              ${points.map((p) => `
-                <button type="button" class="vg-pt-btn ${selectedMeetingId === p.id ? 'active' : ''}" data-vg-pt="${p.id}">
-                  <strong>${esc(ar ? p.ar : p.en)}</strong>
-                  <span>${esc(ar ? p.walk_ar : p.walk_en)}</span>
-                </button>
-              `).join('')}
-            </div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-              <button type="button" class="btn btn-primary" id="vg-meet-car">${ar ? 'العودة إلى سيارتي' : 'Return to Parking'}</button>
-            </div>
-          </div>
-        </div>
+        <div id="vg-connected-radar-host"></div>
+        ${buildPrevNextHtml('meeting', ar)}
       </div>
     `;
 
     wireVoiceToolbar(body, 'meeting', ctx);
-    body.querySelectorAll('[data-vg-pt]').forEach((b) => {
-      b.addEventListener('click', () => {
-        selectedMeetingId = b.dataset.vgPt;
-        renderMeetingPanel(body, ctx, grad);
+    if (global.KFUPathV14Widgets) {
+      activeRadarCtrl = global.KFUPathV14Widgets.mountConnectedRadar(body.querySelector('#vg-connected-radar-host'), {
+        ar,
+        isGuest: true,
+        gradName: grad ? (ar ? grad.name_ar : grad.name_en) : (ar ? 'الخريج' : 'Graduate'),
+        meetingId: selectedMeetingId,
+        onMeetingChange: (id) => { selectedMeetingId = id; },
+        onShowMeetingRoute: (hostEl) => {
+          mountAutoGuest3D(hostEl, 'guest-meeting-walk', ar ? 'مسار المشي بمنظور الشخص الثالث نحو نقطة اللقاء' : 'Third-person walking route toward meeting point', ctx);
+        }
       });
-    });
-    body.querySelector('#vg-meet-car')?.addEventListener('click', () => {
-      activePanel = 'parking';
-      render(body.closest('#guest-host'), ctx);
-    });
+    }
   }
 
-  // ==================== 7. ACCESSIBILITY & ELDERLY SUPPORT (NO SIMPLE MODE!) ====================
+  // ==================== 7. VISUAL INTERACTIVE ACCESSIBILITY (Req #9) ====================
   function renderAccessibilityPanel(body, ctx) {
     const ar = ctx.isAr();
-    const services = [
-      { status: 'confirmed', title_ar: 'البوابة الجنوبية 4 (دخول ميسّر)', title_en: 'South Gate 4 (Accessible Entrance)',
-        desc_ar: 'مدخل ممهد لكبار السن ومستخدمي الكراسي المتحركة.', desc_en: 'Step-free entrance for elderly & wheelchair users.' },
-      { status: 'confirmed', title_ar: 'موقف ونقطة نزول P-ACC', title_en: 'Lot P-ACC Drop-Off',
-        desc_ar: 'أقرب نقطة نزول مباشرة إلى البوابة الجنوبية 4.', desc_en: 'Closest drop-off directly beside South Gate 4.' },
-      { status: 'confirmed', title_ar: 'عربات نقل مساندة (مسار R5)', title_en: 'Accessible Carts (Route R5)',
-        desc_ar: 'نقل ميسّر نحو البوابة والمدرج الجنوبي.', desc_en: 'Mobility transfer carts toward Gate 4 & South Stand.' },
-      { status: 'tbc', title_ar: 'دورات المياه القريبة', title_en: 'Nearby Accessible Restrooms',
-        desc_ar: 'المواقع التفصيلية قيد التأكيد الرسمي؛ استعن بالمنظمين الميدانيين.', desc_en: 'Exact coordinates require official confirmation; ask on-site guides.' }
-    ];
-
     body.innerHTML = `
       <div class="vg-card">
         <div class="vg-panel-head">
           <div>
-            <span class="vg-badge-lime">${ar ? 'سهولة الوصول ودعم كبار السن' : 'Accessibility & Elderly Support'}</span>
+            <span class="vg-badge-lime">${ar ? 'المرحلة 7 · سهولة الوصول وكبار السن' : 'Stage 7 · Accessibility & Elderly Support'}</span>
             <h2>${ar ? 'خدمات ميسّرة لراحتك' : 'Accessible Services'}</h2>
           </div>
-          ${voiceToolbarHtml('accessibility', ar)}
+          ${voiceToolbarHtml(ar)}
         </div>
-        <div class="vg-a11y-list">
-          ${services.map((s) => `
-            <div class="vg-a11y-item">
-              <span class="vg-status-dot ${s.status}"></span>
-              <div>
-                <strong>${esc(ar ? s.title_ar : s.title_en)}</strong>
-                <span class="vg-status-tag ${s.status}">${s.status === 'confirmed' ? (ar ? 'مؤكد' : 'Confirmed') : (ar ? 'قيد التأكيد' : 'To Be Confirmed')}</span>
-                <p>${esc(ar ? s.desc_ar : s.desc_en)}</p>
-              </div>
+
+        <div id="vg-a11y-3d-host" hidden style="margin-bottom:16px;"></div>
+
+        <div class="vg-a11y-visual-grid">
+          <button type="button" class="vg-a11y-vcard" data-a11y-demo="guest-gate-4-tpv">
+            <div class="vg-a11y-illo">
+              <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true">
+                <rect width="72" height="72" rx="18" fill="rgba(163,240,56,0.14)"/>
+                <circle cx="34" cy="20" r="5" fill="#A3F038"/>
+                <path d="M34 27v13h11l5 11" stroke="#A3F038" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="31" cy="46" r="10" stroke="#fff" stroke-width="3"/>
+              </svg>
+              <span class="vg-a11y-gate-badge">G4</span>
             </div>
-          `).join('')}
+            <strong>${ar ? 'المدخل الميسّر — البوابة الجنوبية 4' : 'Accessible Entrance — South Gate 4'}</strong>
+            <span>${ar ? 'اضغط لعرض مسار الدخول الميسّر ثلاثي الأبعاد' : 'Tap to preview third-person accessible entry'}</span>
+          </button>
+
+          <button type="button" class="vg-a11y-vcard" data-a11y-demo="guest-park-pacc">
+            <div class="vg-a11y-illo">
+              <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true">
+                <rect width="72" height="72" rx="18" fill="rgba(56,189,248,0.14)"/>
+                <rect x="14" y="14" width="44" height="44" rx="10" stroke="#38BDF8" stroke-width="3"/>
+                <path d="M29 48V24h10a8 8 0 0 1 0 16H29" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+              </svg>
+              <span class="vg-a11y-gate-badge">P-ACC</span>
+            </div>
+            <strong>${ar ? 'مواقف كبار السن وذوي الإعاقة' : 'Accessible Parking (P-ACC)'}</strong>
+            <span>${ar ? 'أقرب موقف ونقطة نزول للبوابة 4 — اضغط للمعاينة 3D' : 'Closest drop-off to Gate 4 — tap for 3D preview'}</span>
+          </button>
+
+          <button type="button" class="vg-a11y-vcard" data-a11y-demo="guest-accessible-cart">
+            <div class="vg-a11y-illo">
+              <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true">
+                <rect width="72" height="72" rx="18" fill="rgba(74,222,128,0.14)"/>
+                <rect x="14" y="28" width="44" height="20" rx="6" stroke="#4ADE80" stroke-width="3"/>
+                <path d="M22 28v-8h26v8" stroke="#fff" stroke-width="2.5"/>
+                <circle cx="24" cy="52" r="5" fill="#A3F038"/><circle cx="48" cy="52" r="5" fill="#A3F038"/>
+              </svg>
+              <span class="vg-a11y-gate-badge">R5</span>
+            </div>
+            <strong>${ar ? 'عربات النقل المساندة (مسار R5)' : 'Mobility Assistance Carts (Route R5)'}</strong>
+            <span>${ar ? 'نقل ميسّر لكبار السن نحو الاستاد — اضغط للمعاينة 3D' : 'Assisted transport toward stadium — tap for 3D'}</span>
+          </button>
+
+          <button type="button" class="vg-a11y-vcard" id="vg-a11y-restroom-btn">
+            <div class="vg-a11y-illo">
+              <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true">
+                <rect width="72" height="72" rx="18" fill="rgba(251,191,36,0.14)"/>
+                <circle cx="26" cy="24" r="4" fill="#FBBF24"/><path d="M26 30v18M20 36h12" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="46" cy="24" r="4" fill="#fff"/><path d="M46 30l-5 12h10l-5-12zM46 42v6" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
+              </svg>
+              <span class="vg-a11y-gate-badge">${ar ? 'إرشاد' : 'INFO'}</span>
+            </div>
+            <strong>${ar ? 'دورات المياه الميسّرة ومنظمو الميدان' : 'Accessible Restrooms & On-Site Guides'}</strong>
+            <span>${ar ? 'المواقع التفصيلية قيد التأكيد الرسمي — اضغط لطلب المساعدة' : 'Exact locations to be confirmed — tap for assistance'}</span>
+          </button>
         </div>
+
+        ${buildPrevNextHtml('accessibility', ar)}
       </div>
     `;
 
     wireVoiceToolbar(body, 'accessibility', ctx);
+    body.querySelectorAll('[data-a11y-demo]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const h = body.querySelector('#vg-a11y-3d-host');
+        if (h) {
+          h.hidden = false;
+          mountAutoGuest3D(h, btn.dataset.a11yDemo, ar ? 'معاينة مسار سهولة الوصول ثلاثي الأبعاد' : '3D Accessible Route Walkthrough', ctx);
+          h.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    });
+    body.querySelector('#vg-a11y-restroom-btn')?.addEventListener('click', () => ctx.openHelp());
   }
 
   global.KFUPathGuestV12 = {
@@ -948,11 +865,12 @@
     resetToHome() {
       activePanel = 'home';
       clearGuestTimers();
-      stopVoice();
+      stopVoice(false);
     },
     clearGuestTimers() {
       clearGuestTimers();
-      stopVoice();
+      stopVoice(false);
+      removeVoiceDock();
     }
   };
 })(window);

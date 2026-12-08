@@ -3536,3 +3536,815 @@ body.map-fullscreen #v11-footer {
 @media (max-width: 720px) {
   .vg-visual-grid { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   KFUPath V14 — Vertical Guest Sidebar, Prev/Next, Persistent Voice Dock,
+   Interactive Graduate Cards, KFUPM Student ID, 2D Stadium Plan & Radar
+   ========================================================================== */
+
+/* Global sticky header stability (Req #15: prevent header overlap mid-page) */
+.topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 90 !important;
+  background: rgba(4, 18, 11, 0.96) !important;
+  border-bottom: 1px solid rgba(163, 240, 56, 0.16);
+}
+
+/* 1. Vertical Guest Sidebar Layout (Right in AR RTL, Left in EN LTR — Req #1) */
+.vg-layout-shell {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+}
+
+.vg-sidebar {
+  position: sticky;
+  top: 84px;
+  background: rgba(6, 28, 16, 0.94);
+  border: 1px solid rgba(163, 240, 56, 0.22);
+  border-radius: 20px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vg-sb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.95rem;
+  color: #fff;
+}
+
+.vg-sb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vg-sb-item {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #cde6d7;
+  font-size: 0.94rem;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.vg-sb-item:hover {
+  background: rgba(163, 240, 56, 0.08);
+  color: #fff;
+}
+
+.vg-sb-item.active {
+  background: rgba(163, 240, 56, 0.16);
+  border-color: rgba(163, 240, 56, 0.55);
+  color: #fff;
+}
+
+.vg-sb-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #a3f038;
+  font-size: 0.78rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+}
+
+.vg-sb-item.active .vg-sb-num {
+  background: #a3f038;
+  color: #05180d;
+}
+
+.vg-sb-ico {
+  display: inline-flex;
+  flex: 0 0 18px;
+  color: #a3f038;
+}
+
+.vg-main-col {
+  min-width: 0;
+  width: 100%;
+}
+
+/* 2. Previous / Next Guest Journey Footer (Req #2) */
+.vg-prevnext-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(163, 240, 56, 0.2);
+}
+
+.vg-pn-btn {
+  min-height: 46px;
+  padding-inline: 20px;
+  font-weight: 800;
+}
+
+/* 3. Persistent Bottom Voice Guidance Dock (Req #10 — never overlaps Help FAB) */
+.vg-voice-dock {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  inset-inline-start: 20px;
+  z-index: 92;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 104px);
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(5, 24, 14, 0.96);
+  border: 1.5px solid #a3f038;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+  color: #fff;
+}
+
+.vg-vd-status {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #e8ffbe;
+}
+
+/* 4. Visual Accessibility Grid (Req #9) */
+.vg-a11y-visual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.vg-a11y-vcard {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: start;
+  padding: 20px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, #0a2d1b 0%, #061c11 100%);
+  border: 1.5px solid rgba(163, 240, 56, 0.26);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.vg-a11y-vcard:hover {
+  border-color: #a3f038;
+}
+
+.vg-a11y-illo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.vg-a11y-gate-badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(163, 240, 56, 0.16);
+  border: 1px solid #a3f038;
+  color: #c8ff7a;
+  font-weight: 900;
+  font-size: 0.86rem;
+}
+
+.vg-a11y-vcard strong {
+  font-size: 1.12rem;
+}
+
+.vg-a11y-vcard span:last-child {
+  font-size: 0.9rem;
+  color: #b7d6c3;
+}
+
+/* 5. Station 3 & Stations 5-10 Interactive Visual Cards + KFUPM Student ID (Reqs #4, #5) */
+.v14-st3-grid,
+.v14-st-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+  margin-bottom: 14px;
+}
+
+.v14-info-card {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: start;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: rgba(7, 30, 18, 0.94);
+  border: 1.5px solid rgba(163, 240, 56, 0.22);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.v14-ic-click {
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.v14-ic-click:hover {
+  border-color: #a3f038;
+  transform: translateY(-2px);
+}
+
+.v14-ic-lbl {
+  font-size: 0.8rem;
+  color: #9ec5ae;
+  font-weight: 700;
+}
+
+.v14-ic-val {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.v14-ic-sub {
+  font-size: 0.86rem;
+  color: #cde6d7;
+}
+
+.v14-cd-pill {
+  margin-top: 4px;
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(163, 240, 56, 0.16);
+  border: 1px solid rgba(163, 240, 56, 0.45);
+  color: #c8ff7a;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.v14-cd-pill.passed {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #fde68a;
+}
+
+.v14-loc-thumb {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  height: 76px;
+  margin-bottom: 4px;
+}
+
+.v14-loc-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.v14-loc-thumb span {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 8px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(4, 18, 11, 0.88);
+  color: #a3f038;
+  font-weight: 900;
+  font-size: 0.78rem;
+}
+
+.v14-color-swatch {
+  height: 54px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+
+/* Illustrative KFUPM Student ID Card (Matches Reference Design!) */
+.v14-kfupm-id {
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f4f7f5;
+  color: #0b2b1a;
+  border: 1.5px solid #0e4a2b;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.v14-id-top {
+  background: #0b3a22;
+  color: #fff;
+  padding: 6px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.74rem;
+  font-weight: 800;
+  border-bottom: 2px solid #a3f038;
+}
+
+.v14-id-body {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.v14-id-avatar {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+}
+
+.v14-id-avatar svg {
+  width: 56px;
+  height: 56px;
+}
+
+.v14-id-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.v14-id-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.v14-id-brand strong {
+  display: block;
+  font-size: 0.82rem;
+  color: #0b3a22;
+}
+
+.v14-id-brand span {
+  display: block;
+  font-size: 0.62rem;
+  color: #365745;
+}
+
+.v14-id-person {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.v14-id-bar {
+  width: 4px;
+  height: 28px;
+  border-radius: 4px;
+  background: #84cc16;
+  flex: 0 0 4px;
+}
+
+.v14-id-name {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #05180d;
+}
+
+.v14-id-num {
+  display: block;
+  font-size: 0.74rem;
+  font-family: monospace;
+  color: #1f4d35;
+}
+
+.v14-id-foot {
+  background: #0b3a22;
+  color: #c8ff7a;
+  font-size: 0.64rem;
+  text-align: center;
+  padding: 4px 8px;
+  font-weight: 700;
+}
+
+.v14-kfupm-id.is-mini .v14-id-avatar { width: 42px; height: 42px; flex: 0 0 42px; }
+.v14-kfupm-id.is-mini .v14-id-avatar svg { width: 42px; height: 42px; }
+
+/* Modals (QR Enlarge & Student ID Enlarge) */
+.v14-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(2, 10, 6, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.v14-modal-box {
+  width: min(460px, 100%);
+  background: #062113;
+  border: 1.5px solid #a3f038;
+  border-radius: 22px;
+  padding: 20px 22px;
+  color: #fff;
+}
+
+.v14-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.v14-modal-close {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  cursor: pointer;
+}
+
+.v14-qr-large-frame {
+  background: #fff;
+  padding: 16px;
+  border-radius: 18px;
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 12px;
+  width: fit-content;
+}
+
+.v14-qr-code-num {
+  text-align: center;
+  font-family: monospace;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #a3f038;
+  margin-bottom: 8px;
+}
+
+.v14-modal-note {
+  margin: 10px 0 0;
+  font-size: 0.86rem;
+  color: #b7d6c3;
+  text-align: center;
+}
+
+.vg-ticket-loc-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(163, 240, 56, 0.1);
+  border: 1px solid rgba(163, 240, 56, 0.42);
+  color: #fff;
+  cursor: pointer;
+}
+
+.vg-qr-click {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.vg-qr-tap-hint {
+  display: block;
+  font-size: 0.76rem;
+  color: #a3f038;
+  margin-top: 4px;
+  font-weight: 700;
+}
+
+/* 6. Realistic 2D Top-Down Stadium Plan (Req #13) */
+.v14-stadium-plan-wrap {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #04150c;
+  border: 1px solid rgba(163, 240, 56, 0.26);
+}
+
+.v14-stadium-svg {
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.v14-plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 0.84rem;
+  color: #cde6d7;
+}
+
+.v14-plan-legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+
+.v14-plan-hint {
+  color: #a3f038;
+  font-weight: 700;
+}
+
+.vg-seat-sec-badge {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(163, 240, 56, 0.12);
+  border: 1px solid rgba(163, 240, 56, 0.35);
+  color: #e8ffbe;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* 7. Illustrated Animated 2D Parking / ReturnPath Route (Req #7 & #12) */
+.v14-route-illo {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #04150c;
+  border: 1px solid rgba(163, 240, 56, 0.24);
+}
+
+.v14-route-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.v14-moving-car {
+  animation: v14CarDrive 6s linear infinite;
+}
+
+@keyframes v14CarDrive {
+  0%   { transform: translateX(48px); }
+  100% { transform: translateX(615px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v14-moving-car { animation: none; transform: translateX(310px); }
+}
+
+/* 8. Connected Reunion Radar (Req #11) */
+.v14-radar-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.v14-radar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.v14-conn-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #cde6d7;
+}
+
+.v14-conn-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fbbf24;
+}
+
+.v14-conn-status.is-live .v14-conn-dot {
+  background: #a3f038;
+}
+
+.v14-radar-mode-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.v14-mini-pill {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cde6d7;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.v14-mini-pill.active {
+  background: #a3f038;
+  color: #05180d;
+  border-color: #a3f038;
+}
+
+.v14-radar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.v14-radar-stage {
+  padding: 18px;
+  border-radius: 18px;
+  background: #04150c;
+  border: 1px solid rgba(163, 240, 56, 0.24);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.v14-radar-svg {
+  width: min(280px, 100%);
+  height: auto;
+}
+
+.v14-radar-map-preview {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.v14-radar-map-preview img {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  display: block;
+}
+
+.v14-map-pin-overlay {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-start: 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(4, 18, 11, 0.9);
+  border: 1px solid #a3f038;
+  color: #e8ffbe;
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+
+.v14-participant-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.v14-part-chip {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.v14-part-chip.active {
+  border-color: #a3f038;
+  background: rgba(163, 240, 56, 0.14);
+}
+
+.v14-pdot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.v14-part-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.82rem;
+  color: #b7d6c3;
+}
+
+.v14-gps-readout {
+  font-family: monospace;
+  font-size: 0.78rem;
+  color: #a3f038;
+}
+
+.v14-mp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.v14-mp-card {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #051c10;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+}
+
+.v14-mp-card.active {
+  border-color: #a3f038;
+}
+
+.v14-mp-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.v14-mp-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.v14-mp-body span {
+  font-size: 0.84rem;
+  color: #b7d6c3;
+}
+
+.v14-mp-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+/* Responsive V14 Breakpoints */
+@media (max-width: 1024px) {
+  .vg-layout-shell { grid-template-columns: 1fr; }
+  .vg-sidebar { position: static; }
+  .vg-sb-list { flex-direction: row; flex-wrap: wrap; }
+  .vg-sb-item { width: auto; flex: 1 1 135px; }
+  .v14-radar-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
+  .v14-st3-grid,
+  .v14-st-cards-grid,
+  .vg-a11y-visual-grid { grid-template-columns: 1fr; }
+  .v14-mp-card { grid-template-columns: 1fr; }
+  .v14-mp-card img { height: 110px; }
+}

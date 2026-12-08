@@ -27,11 +27,11 @@
     const reducedMotion = Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
     host.innerHTML = `
       <div class="k3d-station-wrap">
-        <div class="v10-compact-facts">
+        ${opts.visualCardsHtml || `<div class="v10-compact-facts">
           <div class="v10-fact-chip"><span>${t('الموقع', 'Where')}</span><strong>${esc(opts.where)}</strong></div>
           <div class="v10-fact-chip"><span>${t('الموعد', 'When')}</span><strong>${esc(opts.when)}</strong></div>
           ${opts.bring ? `<div class="v10-fact-chip"><span>${t('المتطلب', 'Bring')}</span><strong>${esc(opts.bring)}</strong></div>` : ''}
-        </div>
+        </div>`}
 
         ${opts.hintHtml || ''}
 
@@ -111,6 +111,14 @@
       else if (document.exitFullscreen) document.exitFullscreen();
     });
 
+    host.querySelectorAll('[data-focus-lm]').forEach((b) => b.addEventListener('click', () => {
+      eng.stopSimulation();
+      eng.showLandmark(b.dataset.focusLm);
+    }));
+    host.querySelectorAll('[data-enlarge-id]').forEach((el) => el.addEventListener('click', () => {
+      if (global.KFUPathV14Widgets) global.KFUPathV14Widgets.openStudentIdModal(opts.profile, isAr());
+    }));
+
     return {
       eng, simMsg, launchAutoSim,
       extraPanel: host.querySelector(`#${id}-extra`),
@@ -124,8 +132,29 @@
   // ==================== STATION 5: AUTOMATIC REHEARSAL EXPERIENCE ====================
   function mountStation5Rehearsal(host, profile, DATA) {
     const gBld = profile.gender === 'female' ? 'B60' : 'B54';
+    const bldLm = profile.gender === 'female' ? 'b60' : 'b54';
     const rDate = (DATA.config && DATA.config.ceremony && DATA.config.ceremony.rehearsal_date) || '2027-04-14';
+    const cd = global.KFUPathV14Widgets ? global.KFUPathV14Widgets.formatAppointmentCountdown(`${rDate}T17:00:00+03:00`, `${rDate}T22:30:00+03:00`, isAr()) : { text: rDate };
+    const miniId = global.KFUPathV14Widgets ? global.KFUPathV14Widgets.renderStudentIdCard(profile, isAr(), { mini: true }) : '';
+    const st5Cards = `
+      <div class="v14-st-cards-grid">
+        <div class="v14-info-card">
+          <span class="v14-ic-lbl">${t('العد التنازلي للبروفة', 'Rehearsal Countdown')}</span>
+          <strong class="v14-ic-val">${esc(rDate)} · 17:00</strong>
+          <div class="v14-cd-pill ${cd.status || ''}">${esc(cd.text)}</div>
+        </div>
+        <button type="button" class="v14-info-card v14-ic-click" data-focus-lm="${bldLm}">
+          <span class="v14-ic-lbl">${t('مبنى التجمع (اضغط للتركيز)', 'Gathering Building (Tap)')}</span>
+          <strong class="v14-ic-val">${gBld}</strong>
+        </button>
+        <button type="button" class="v14-info-card v14-ic-click" data-focus-lm="gate-3">
+          <span class="v14-ic-lbl">${t('بوابة الدخول (اضغط للتركيز)', 'Stadium Entrance (Tap)')}</span>
+          <strong class="v14-ic-val">${t('البوابة الشرقية 3', 'East Gate 3')}</strong>
+        </button>
+        <div class="v14-info-card v14-ic-id-wrap">${miniId}</div>
+      </div>`;
     const ui = createAutoCinematicViewer(host, {
+      visualCardsHtml: st5Cards,
       profile,
       simType: 'rehearsal',
       sceneBadge: t('عرض تلقائي: ليلة البروفة', 'Auto Preview: Rehearsal Night'),
@@ -297,6 +326,10 @@
         ui.eng.highlightGraduateCollegeSeats(profile, { stageFirstPerson: true });
       }
     });
+    if (global.KFUPathV14Widgets && ui.extraPanel) {
+      const colHex = global.getCollegeTheme ? global.getCollegeTheme(profile.college_code).hex : '#A3F038';
+      ui.extraPanel.innerHTML = global.KFUPathV14Widgets.renderRealistic2DStadiumPlan({ ar: isAr(), mode: 'graduate', profile, collegeColor: colHex });
+    }
     return { destroy: ui.destroy };
   }
 
@@ -337,13 +370,7 @@
             <span class="badge badge-lime">${ico('users')} ${t('1. لقاء ضيوفك', '1. Meet Your Guests')}</span>
             <span style="font-size:0.78rem;color:var(--text-2);">${t('ساحة برج الجامعة', 'Water Tower Plaza')}</span>
           </div>
-          <div class="v9-radar-visual" style="height:190px;">
-            <div class="v9-radar-ring r1"></div>
-            <div class="v9-radar-ring r2"></div>
-            <div class="v9-radar-dot grad">${t('أنت', 'You')}</div>
-            <div class="v9-radar-dot g1">${t('ضيف 1 • 42م', 'G1 • 42m')}</div>
-            <div class="v9-radar-dot g2">${t('ضيف 2 • 68م', 'G2 • 68m')}</div>
-          </div>
+          <div id="st11-connected-radar"></div>
           <button type="button" class="btn btn-lime" id="st11-tower" style="width:100%;">${ico('tower')}<span>${t('توجيه لنقطة اللقاء (برج الجامعة)', 'Guide to Water Tower Meeting Point')}</span></button>
           <p class="k3d-sim-disclaimer">${t('رادار محاكاة إرشادي — لا يتطلب حسابات للضيوف.', 'Simulated guidance radar — no guest accounts required.')}</p>
         </div>
@@ -354,7 +381,7 @@
             <span class="badge badge-lime">${ico('car')} ${t('2. العودة إلى سيارتك', '2. Return to Your Car')}</span>
             <span style="font-size:0.78rem;color:var(--lime-hi);">ReturnPath</span>
           </div>
-          ${global.renderStationVisualHint ? global.renderStationVisualHint(6, profile, ar) : ''}
+          ${global.KFUPathV14Widgets ? global.KFUPathV14Widgets.renderIllustratedParkingRoute({ ar, isReturn: true, lotName: savedLot }) : ''}
           <div class="v9-st3-card" style="margin:4px 0;">
             <span>${t('الموقف المحفوظ', 'Saved Parking Spot')}</span>
             <strong>${esc(savedLot)}</strong>
@@ -386,6 +413,9 @@
     host.querySelector('#st11-video').addEventListener('click', () => global.openGraduationVideoModal(profile, isAr()));
     host.querySelector('#st11-mem').addEventListener('click', () => global.downloadMemoryCardPNG(profile, isAr()));
     host.querySelector('#st11-return-park').addEventListener('click', () => opts.onOpenMap && opts.onOpenMap(global.getGraduateParkingType(profile)));
+    if (global.KFUPathV14Widgets) {
+      global.KFUPathV14Widgets.mountConnectedRadar(host.querySelector('#st11-connected-radar'), { ar, isGuest: false, gradName: ar ? profile.name_ar : profile.name_en });
+    }
     host.querySelector('#st11-tower').addEventListener('click', () => opts.onOpenMap && opts.onOpenMap('water-tower'));
     if (all11Done) {
       host.querySelector('#st11-celebrate').addEventListener('click', () => openFinalCelebrationModal(profile, opts));

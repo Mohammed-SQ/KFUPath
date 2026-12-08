@@ -7,13 +7,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="./js/kfupm-v9-assets.js?v=13.0"></script>
-  <script src="./js/kfupm-3d-engine.js?v=13.0"></script>
-  <script src="./js/kfupm-experience-ui.js?v=13.0"></script>
-  <script src="./js/kfupm-guest-v12.js?v=13.0"></script>
-  <script src="./js/kfupm-landing-v11.js?v=13.0"></script>
+  <script src="./js/kfupm-v9-assets.js?v=14.0"></script>
+  <script src="./js/kfupm-3d-engine.js?v=14.0"></script>
+  <script src="./js/kfupm-v14-widgets.js?v=14.0"></script>
+  <script src="./js/kfupm-experience-ui.js?v=14.0"></script>
+  <script src="./js/kfupm-guest-v12.js?v=14.0"></script>
+  <script src="./js/kfupm-landing-v11.js?v=14.0"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=13.0">
+  <link rel="stylesheet" href="styles.css?v=14.0">
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
@@ -1529,26 +1530,62 @@
         window.renderApril2027Calendar(host, p, DATA, isAr());
       }
     } else if (st.id === 3) {
-      // V10 Req #5: Interactive Labeled 2D Saudi Graduation Attire Guide + Single Confirmation Action
       const guide = window.renderInteractiveAttireGuide ? window.renderInteractiveAttireGuide(p, isAr()) : { items: [], html: '' };
+      const bldCode = p.gender === 'female' ? 'B60' : 'B54';
+      const bldLandmark = p.gender === 'female' ? 'b60' : 'b54';
+      const bldLabel = p.gender === 'female'
+        ? (isAr() ? 'مبنى 60 — القاعة الرئيسية' : 'Building 60 — Main Hall')
+        : (isAr() ? 'مبنى 54 — القاعة الرئيسية' : 'Building 54 — Main Hall');
+      const apptDate = p.gown_appointment_date || '2027-04-06';
+      const cd = window.KFUPathV14Widgets
+        ? window.KFUPathV14Widgets.formatAppointmentCountdown(`${apptDate}T09:00:00+03:00`, `${apptDate}T16:00:00+03:00`, isAr())
+        : { text: apptDate };
+      const idHtml = window.KFUPathV14Widgets
+        ? window.KFUPathV14Widgets.renderStudentIdCard(p, isAr(), { mini: false })
+        : `<strong>${isAr() ? 'البطاقة الجامعية الأصلية' : 'Original KFUPM ID'}</strong>`;
+
       host.innerHTML = `
         ${guide.html}
-        <div class="v9-st3-meta-grid" style="margin-top:16px;">
-          <div class="v9-st3-card"><span>${isAr() ? 'تاريخ الاستلام' : 'Collection Date'}</span><strong>${esc(p.gown_appointment_date || '2027-04-06')} • 09:00 – 16:00</strong></div>
-          <div class="v9-st3-card"><span>${isAr() ? 'الموقع' : 'Location'}</span><strong>${isAr() ? 'مبنى 54 — القاعة الرئيسية' : 'Building 54 — Main Hall'}</strong></div>
-          <div class="v9-st3-card"><span>${isAr() ? 'المتطلب الأساسي' : 'Required ID'}</span><strong>${isAr() ? 'البطاقة الجامعية الأصلية' : 'Original KFUPM University ID'}</strong></div>
-          <div class="v9-st3-card"><span>${isAr() ? 'الكلية ولونها الرسمي' : 'Official College Color'}</span><strong style="color:${theme.hex};">${esc(isAr() ? theme.ar : theme.en)} (${esc(theme.code)})</strong></div>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
-          <button type="button" class="btn ${isDone ? 'btn-lime' : 'btn-primary'}" id="st3-confirm-gown" style="min-height:48px;padding-inline:24px;">
-            ${ico('check')}<span>${isDone ? (isAr() ? 'تم استلام زي التخرج' : 'Graduation Attire Collected') : (isAr() ? 'استلمت زي التخرج' : 'I have collected my graduation attire')}</span>
+        <div class="v14-st3-grid">
+          <!-- A. Collection Appointment -->
+          <div class="v14-info-card">
+            <span class="v14-ic-lbl">${isAr() ? 'موعد استلام الزي' : 'Collection Appointment'}</span>
+            <strong class="v14-ic-val">${esc(apptDate)}</strong>
+            <span class="v14-ic-sub">09:00 – 16:00</span>
+            <div class="v14-cd-pill ${cd.status || ''}">${esc(cd.text)}</div>
+          </div>
+
+          <!-- B. Clickable Collection Location -->
+          <button type="button" class="v14-info-card v14-ic-click" id="st3-loc-card">
+            <div class="v14-loc-thumb"><img src="./assets/landing/campus-3d.webp" width="240" height="90" alt=""><span>${bldCode}</span></div>
+            <span class="v14-ic-lbl">${isAr() ? 'موقع الاستلام (اضغط للمعاينة 3D)' : 'Collection Location (Tap for 3D)'}</span>
+            <strong class="v14-ic-val">${bldLabel}</strong>
           </button>
-          <button type="button" class="btn" id="st3-dir-btn">
-            ${ico('pin')}<span>${isAr() ? 'موقع مبنى 54 على الخريطة' : 'Building 54 on Map'}</span>
+
+          <!-- C. Personalized Illustrative KFUPM Student ID -->
+          <div class="v14-info-card v14-ic-id-wrap">
+            <span class="v14-ic-lbl">${isAr() ? 'المتطلب الأساسي — اضغط للتكبير' : 'Required University ID — Tap to Enlarge'}</span>
+            ${idHtml}
+          </div>
+
+          <!-- D. Clickable Official College Color -->
+          <button type="button" class="v14-info-card v14-ic-click" id="st3-color-card">
+            <div class="v14-color-swatch" style="background:${theme.hex};color:${theme.textOn};">
+              <strong>${esc(theme.code)}</strong>
+            </div>
+            <span class="v14-ic-lbl">${isAr() ? 'لون الكلية الرسمي (اضغط لتمييز الوشاح)' : 'Official College Color (Tap to Highlight)'}</span>
+            <strong class="v14-ic-val" style="color:${theme.hex};">${esc(isAr() ? theme.ar : theme.en)}</strong>
+          </button>
+        </div>
+
+        <div id="st3-loc-3d-host" hidden style="margin-top:14px;"></div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+          <button type="button" class="btn ${isDone ? 'btn-lime' : 'btn-primary'}" id="st3-confirm-gown" style="min-height:48px;padding-inline:26px;">
+            ${ico('check')}<span>${isDone ? (isAr() ? 'تم استلام زي التخرج' : 'Graduation Attire Collected') : (isAr() ? 'استلمت زي التخرج' : 'I have collected my graduation attire')}</span>
           </button>
         </div>`;
 
-      // Interactive hover/tap callout highlighting
       const explainEl = host.querySelector('#v10-part-explain');
       const btns = host.querySelectorAll('[data-part-btn]');
       const lines = host.querySelectorAll('[data-part-line]');
@@ -1563,12 +1600,28 @@
         b.addEventListener('mouseenter', () => focusPart(b.dataset.partBtn));
         b.addEventListener('click', () => focusPart(b.dataset.partBtn));
       });
+      host.querySelector('#st3-color-card')?.addEventListener('click', () => focusPart('color'));
+      host.querySelector('[data-enlarge-id]')?.addEventListener('click', () => {
+        if (window.KFUPathV14Widgets) window.KFUPathV14Widgets.openStudentIdModal(p, isAr());
+      });
+      host.querySelector('#st3-loc-card')?.addEventListener('click', async () => {
+        const locHost = host.querySelector('#st3-loc-3d-host');
+        if (!locHost) return;
+        locHost.hidden = false;
+        locHost.innerHTML = `<div class="vg-3d-stage-wrap"><div class="vg-3d-canvas" id="st3-mini-3d" style="height:280px;"></div><div class="k3d-v13-caption">${bldLabel}</div></div>`;
+        try {
+          if (window.ensureThreeLoaded && !window.THREE) await window.ensureThreeLoaded();
+          if (window.kfupmEngine) {
+            window.kfupmEngine.mountTo(locHost.querySelector('#st3-mini-3d'), { showLabels: false, manualControls: true });
+            window.kfupmEngine.showLandmark(bldLandmark);
+          }
+        } catch (e) {}
+      });
       host.querySelector('#st3-confirm-gown').addEventListener('click', () => {
         const stage = host.querySelector('#v10-attire-stage svg.saudi-grad-svg');
         if (stage) { stage.classList.remove('is-idle'); stage.classList.add('is-celebrating'); }
         markStationComplete(false);
       });
-      host.querySelector('#st3-dir-btn').addEventListener('click', () => go('map', { focus: 'b54' }));
     } else if (st.id === 4) {
       const slots = Math.min(2, p.effective_guests || 2);
       host.innerHTML = `
