@@ -14,7 +14,7 @@
     'univ-entrance-mountain': {
       id: 'univ-entrance-mountain', category: 'university_entrance',
       nodeName: 'KFUPM_University_Entrance_Mountain',
-      pos: [41, 4.5, -108], cam: [22, 16, -138], pin: '🏛️',
+      pos: [41, 4.5, -108], cam: [22, 16, -138], pin: '',
       ar: 'بوابة الجامعة (جهة الجبل)', en: 'KFUPM Entrance (Mountain Side)',
       info_ar: 'المدخل الشمالي الرئيسي لجامعة الملك فهد للبترول والمعادن بجوار جبل الظهران.',
       info_en: 'North iconic KFUPM university entrance near Dhahran Mountain.'
@@ -22,7 +22,7 @@
     'univ-entrance-parking': {
       id: 'univ-entrance-parking', category: 'university_entrance',
       nodeName: 'KFUPM_University_Entrance_Parking',
-      pos: [92, 4.5, 86], cam: [112, 16, 118], pin: '🏛️',
+      pos: [92, 4.5, 86], cam: [112, 16, 118], pin: '',
       ar: 'بوابة الجامعة (جهة المواقف)', en: 'KFUPM Entrance (Parking Side)',
       info_ar: 'المدخل الجنوبي لجامعة الملك فهد للبترول والمعادن المتصل مباشرة بالمواقف الخارجية P2.',
       info_en: 'South iconic KFUPM university entrance connected directly to Outdoor Parking P2.'
@@ -30,7 +30,7 @@
     'parking-4f': {
       id: 'parking-4f', category: 'parking',
       nodeName: 'Parking_Floor_1_Slab',
-      pos: [-102, 5.5, 51], cam: [-136, 28, 86], pin: '🅿️',
+      pos: [-102, 5.5, 51], cam: [-136, 28, 86], pin: '',
       ar: 'مبنى المواقف 4 أدوار (59)', en: '4-Floor Parking Building (P59)',
       info_ar: 'مبنى مواقف متعدد الأدوار (4 طوابق) متصل مباشرة بمحطة الحافلات الترددية 1.',
       info_en: '4-floor parking structure connected directly to Shuttle Bus Shelter 1.'
@@ -38,7 +38,7 @@
     'parking-outdoor': {
       id: 'parking-outdoor', category: 'parking',
       nodeName: 'Parking2_AsphaltLot',
-      pos: [98, 2.0, 47], cam: [128, 26, 76], pin: '🅿️',
+      pos: [98, 2.0, 47], cam: [128, 26, 76], pin: '',
       ar: 'المواقف الخارجية (P2)', en: 'Outdoor Parking Area (P2)',
       info_ar: 'ساحة مواقف خارجية واسعة متصلة ببوابة الجامعة الجنوبية ومحطة الحافلات 2.',
       info_en: 'Spacious outdoor parking lot connected to the South University Entrance and Bus Shelter 2.'
@@ -46,7 +46,7 @@
     'bus-stop-p4f': {
       id: 'bus-stop-p4f', category: 'bus_shelter',
       nodeName: 'BusStation_01_Parking4F_Platform',
-      pos: [-74.0, 2.2, 44.9], cam: [-90, 14, 62], pin: '🚌',
+      pos: [-74.0, 2.2, 44.9], cam: [-90, 14, 62], pin: '',
       ar: 'محطة الحافلات 1 (مبنى 59)', en: 'Bus Shelter 1 (4F Parking)',
       info_ar: 'محطة انتظار مكيفة لنقل الخريجين والضيوف من مبنى المواقف إلى الاستاد.',
       info_en: 'Glass-enclosed shuttle shelter serving the 4-Floor Parking Building.'
@@ -54,7 +54,7 @@
     'bus-stop-p2': {
       id: 'bus-stop-p2', category: 'bus_shelter',
       nodeName: 'BusStation_02_Parking2_Platform',
-      pos: [76.2, 2.2, 37.0], cam: [94, 14, 54], pin: '🚌',
+      pos: [76.2, 2.2, 37.0], cam: [94, 14, 54], pin: '',
       ar: 'محطة الحافلات 2 (المواقف P2)', en: 'Bus Shelter 2 (Outdoor P2)',
       info_ar: 'محطة انتظار مكيفة تخدم المواقف الخارجية P2 باتجاه الاستاد.',
       info_en: 'Glass-enclosed shuttle shelter serving Outdoor Parking P2 toward the Stadium.'
@@ -62,7 +62,7 @@
     'bus-stop-stadium': {
       id: 'bus-stop-stadium', category: 'bus_shelter',
       nodeName: 'BusStation_03_StadiumEast_Platform',
-      pos: [62.5, 2.2, -14.0], cam: [84, 16, 4], pin: '🚌',
+      pos: [62.5, 2.2, -14.0], cam: [84, 16, 4], pin: '',
       ar: 'محطة نزول الاستاد (البوابة 3)', en: 'Stadium East Bus Drop-Off',
       info_ar: 'نقطة النزول الرئيسية للحافلات الترددية أمام البوابة الشرقية للاستاد.',
       info_en: 'Main shuttle drop-off hub directly outside Stadium East Gate 3.'
@@ -70,7 +70,7 @@
     'gate-1': {
       id: 'gate-1', category: 'stadium_gate',
       nodeName: 'Stadium_Gate_01_West_SignBoard',
-      pos: [-56.5, 3.8, -14.0], cam: [-76, 12, -4], pin: '🚪',
+      pos: [-56.5, 3.8, -14.0], cam: [-76, 12, -4], pin: '',
       ar: 'بوابة الاستاد 1 (الغربية)', en: 'Stadium Gate 1 (West)',
       info_ar: 'البوابة الغربية للاستاد — مخصصة للضيوف (فئة 1). ممر مفتوح وممهد.',
       info_en: 'West Stadium Gate — designated for Category 1 guests. Open pedestrian passageway.'
@@ -78,7 +78,7 @@
     'gate-2': {
       id: 'gate-2', category: 'stadium_gate',
       nodeName: 'Stadium_Gate_02_North_SignBoard',
-      pos: [12.0, 3.8, -50.7], cam: [22, 12, -72], pin: '🚪',
+      pos: [12.0, 3.8, -50.7], cam: [22, 12, -72], pin: '',
       ar: 'بوابة الاستاد 2 (الشمالية)', en: 'Stadium Gate 2 (North)',
       info_ar: 'البوابة الشمالية للاستاد — مخصصة للضيوف (فئة 2). ممر مفتوح وممهد.',
       info_en: 'North Stadium Gate — designated for Category 2 guests. Open pedestrian passageway.'
@@ -86,7 +86,7 @@
     'gate-3': {
       id: 'gate-3', category: 'stadium_gate',
       nodeName: 'Stadium_Gate_03_East_SignBoard',
-      pos: [52.1, 3.8, -14.0], cam: [74, 12, -2], pin: '🚪',
+      pos: [52.1, 3.8, -14.0], cam: [74, 12, -2], pin: '',
       ar: 'بوابة الاستاد 3 (الشرقية — الخريجون)', en: 'Stadium Gate 3 (East — Graduates)',
       info_ar: 'البوابة الشرقية الرئيسية لدخول الخريجين من نقطة التجمع ومحطة الحافلات إلى أرض الملعب.',
       info_en: 'Primary East Stadium Gate for graduates entering from the bus drop-off and gathering area.'
@@ -94,7 +94,7 @@
     'gate-4': {
       id: 'gate-4', category: 'stadium_gate',
       nodeName: 'Stadium_Gate_04_South_SignBoard',
-      pos: [-12.0, 3.8, 22.7], cam: [-24, 12, 42], pin: '🚪',
+      pos: [-12.0, 3.8, 22.7], cam: [-24, 12, 42], pin: '',
       ar: 'بوابة الاستاد 4 (الجنوبية — سهولة الوصول)', en: 'Stadium Gate 4 (South — Accessibility)',
       info_ar: 'البوابة الجنوبية المخصصة لكبار السن وذوي الإعاقة مع مسار ممهد.',
       info_en: 'South Stadium Gate designated for elderly guests and wheelchair accessibility.'
@@ -102,7 +102,7 @@
     'gate-5': {
       id: 'gate-5', category: 'stadium_gate',
       nodeName: 'Stadium_Gate_05_Configurable_SignBoard',
-      pos: [14.0, 3.8, 22.7], cam: [26, 12, 42], pin: '🚪',
+      pos: [14.0, 3.8, 22.7], cam: [26, 12, 42], pin: '',
       ar: 'بوابة الاستاد 5 (قابلة للتخصيص)', en: 'Stadium Gate 5 (Configurable)',
       info_ar: 'بوابة إضافية مفتوحة في النموذج — بانتظار التخصيص الرسمي من اللجنة المنظمة.',
       info_en: 'Additional open modeled stadium gate — reserved pending official committee assignment.'
@@ -110,7 +110,7 @@
     'stadium-b36': {
       id: 'stadium-b36', category: 'stadium',
       nodeName: 'KFUPM_Stadium',
-      pos: [0, 4.0, -14.0], cam: [46, 46, 34], pin: '🏟️',
+      pos: [0, 4.0, -14.0], cam: [46, 46, 34], pin: '',
       ar: 'الاستاد الرياضي (مبنى 36)', en: 'KFUPM Graduation Stadium (B36)',
       info_ar: 'ملعب حفل التخرج لدفعة 57 ويضم 24 قطاع جلوس للكليات وشاشة KFUPath الرئيسية.',
       info_en: 'Batch 57 Graduation Stadium featuring 24 college seating blocks and the KFUPath LED stage.'
@@ -118,7 +118,7 @@
     'water-tower': {
       id: 'water-tower', category: 'landmark',
       nodeName: 'KFUPM_WaterTower_Iconic',
-      pos: [-87, 14.0, -87], cam: [-56, 32, -56], pin: '🗼',
+      pos: [-87, 14.0, -87], cam: [-56, 32, -56], pin: '',
       ar: 'برج الجامعة الأيقوني', en: 'KFUPM Water Tower',
       info_ar: 'معلم جامعة الملك فهد للبترول والمعادن ونقطة التقاء العائلات بعد الحفل.',
       info_en: 'Iconic KFUPM landmark and post-ceremony family meeting point.'
@@ -126,7 +126,7 @@
     'dhahran-mountain': {
       id: 'dhahran-mountain', category: 'landmark',
       nodeName: 'Dhahran_Mountain_MainRidge',
-      pos: [88, 12.0, -78], cam: [42, 34, -36], pin: '⛰️',
+      pos: [88, 12.0, -78], cam: [42, 34, -36], pin: '',
       ar: 'جبل الظهران', en: 'Dhahran Mountain',
       info_ar: 'تضاريس جبل الظهران الجيرية في الركن الشمالي الشرقي للحرم الجامعي.',
       info_en: 'Natural Dhahran limestone terrain framing the northeastern campus boundary.'
@@ -134,7 +134,7 @@
     'b54': {
       id: 'b54', category: 'building',
       nodeName: 'Building_54',
-      pos: [52, 4.0, 26], cam: [76, 18, 44], pin: '🏛️',
+      pos: [52, 4.0, 26], cam: [76, 18, 44], pin: '',
       ar: 'منطقة تجمع الطلاب (مبنى 54)', en: 'Male Gathering Zone (Bldg 54)',
       info_ar: 'نقطة تجمع الخريجين قبل التحرك نحو البوابة الشرقية للاستاد.',
       info_en: 'Male graduates gathering area prior to entering East Stadium Gate 3.'
@@ -142,7 +142,7 @@
     'b60': {
       id: 'b60', category: 'building',
       nodeName: 'Building_60',
-      pos: [52, 4.0, -48], cam: [78, 18, -30], pin: '🏛️',
+      pos: [52, 4.0, -48], cam: [78, 18, -30], pin: '',
       ar: 'منطقة تجمع الطالبات (مبنى 60)', en: 'Female Gathering Zone (Bldg 60)',
       info_ar: 'نقطة تجمع الخريجات قبل التحرك نحو البوابة الشرقية للاستاد.',
       info_en: 'Female graduates gathering area prior to entering East Stadium Gate 3.'
@@ -454,9 +454,11 @@
       const sun = new THREE.DirectionalLight(0xfff6e5, 1.35);
       sun.position.set(75, 110, 65);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.bias = -0.0006;
+      sun.shadow.normalBias = 0.05;
       sun.shadow.camera.near = 10;
-      sun.shadow.camera.far = 320;
+      sun.shadow.camera.far = 340;
       const d = 145;
       sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
       sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
@@ -578,9 +580,9 @@
           idx++;
         }
       }
-      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-      this.fleetInstanced = inst;
-      this.scene.add(inst);
+      // V9 Req #20: Keep campus roads clean — do NOT render placeholder colored bus blocks on streets.
+      // Preserve this.fleetData & shared simulation clock for Station 7 live schedules & future use.
+      this.fleetInstanced = null;
     }
 
     getSimulatedBusSchedule(profile) {
@@ -673,23 +675,38 @@
     mountTo(containerEl, opts = {}) {
       if (!containerEl) return false;
       if (!this.initCore()) return false;
+      if (this._resizeObserver) {
+        this._resizeObserver.disconnect();
+        this._resizeObserver = null;
+      }
       this.hostEl = containerEl;
       if (this.renderer.domElement.parentElement !== containerEl) {
         containerEl.innerHTML = '';
         containerEl.appendChild(this.renderer.domElement);
       }
-      // Attach floating labels layer if provided
+      this.renderer.domElement.style.width = '100%';
+      this.renderer.domElement.style.height = '100%';
+      this.renderer.domElement.style.display = 'block';
+
+      if (typeof ResizeObserver !== 'undefined') {
+        this._resizeObserver = new ResizeObserver(() => this.resize());
+        this._resizeObserver.observe(containerEl);
+      }
+
+      // Attach floating labels layer with optional station-specific filter
       this.labelsContainer = opts.labelsEl || null;
-      this._rebuildLabels(opts.showLabels !== false);
+      this._rebuildLabels(opts.showLabels !== false, opts.visibleLandmarks || null);
       this.onSelectLandmark = opts.onSelectLandmark || null;
       this.onLoadProgress = opts.onLoadProgress || null;
       this.onLoadComplete = opts.onLoadComplete || null;
       this.onLoadFail = opts.onLoadFail || null;
 
+      this.resize();
+      requestAnimationFrame(() => this.resize());
+
       if (this.loaded && this.onLoadComplete) this.onLoadComplete();
       else if (this.loadError && this.onLoadFail) this.onLoadFail(this.loadError);
 
-      this.resize();
       return true;
     }
 
@@ -702,15 +719,14 @@
       this.renderer.setSize(w, h);
     }
 
-    _rebuildLabels(visible) {
+    _rebuildLabels(visible, allowedIds) {
       if (!this.labelsContainer) return;
       this.labelsContainer.innerHTML = '';
       this.pinEls = [];
       if (!visible) return;
-      const keyIds = [
+      const keyIds = Array.isArray(allowedIds) && allowedIds.length ? allowedIds : [
         'univ-entrance-mountain', 'univ-entrance-parking', 'parking-4f', 'parking-outdoor',
-        'bus-stop-p4f', 'bus-stop-p2', 'bus-stop-stadium', 'gate-1', 'gate-2', 'gate-3',
-        'gate-4', 'gate-5', 'stadium-b36', 'water-tower'
+        'bus-stop-stadium', 'gate-3', 'stadium-b36', 'water-tower'
       ];
       keyIds.forEach((id) => {
         const lm = LANDMARKS[id];
@@ -737,10 +753,15 @@
       );
     }
 
-    flyTo(tx, ty, tz, cx, cy, cz) {
+    flyTo(tx, ty, tz, cx, cy, cz, instant = false) {
       this.camMode = 'orbit';
       this.desiredTarget.set(tx, ty, tz);
       this.desiredCam.set(cx, cy, cz);
+      if (instant && this.camera && this.camTarget) {
+        this.camera.position.copy(this.desiredCam);
+        this.camTarget.copy(this.desiredTarget);
+        this.camera.lookAt(this.camTarget);
+      }
       const dx = cx - tx, dy = cy - ty, dz = cz - tz;
       this.orbitDist = Math.max(8, Math.min(220, Math.hypot(dx, dy, dz)));
       this.orbitPitch = Math.asin(Math.max(-0.9, Math.min(0.96, dy / this.orbitDist)));
@@ -776,7 +797,8 @@
       const lm = LANDMARKS[landmarkId];
       if (!lm) return;
       this.resetSeatHighlight();
-      this.flyTo(lm.pos[0], lm.pos[1] * 0.6, lm.pos[2], lm.cam[0], lm.cam[1], lm.cam[2]);
+      const instant = !!(extraInfo && extraInfo.instant);
+      this.flyTo(lm.pos[0], lm.pos[1] * 0.6, lm.pos[2], lm.cam[0], lm.cam[1], lm.cam[2], instant);
       if (this.highlightMesh) {
         this.highlightMesh.position.set(lm.pos[0], 0.42, lm.pos[2]);
         this.highlightMesh.visible = true;
@@ -879,7 +901,7 @@
         if (targetSet.has(name)) {
           const hiMat = Array.isArray(orig) ? orig.map((m) => m.clone()) : orig.clone();
           const applyHi = (m) => {
-            if (m.emissive) { m.emissive.setHex(0xa3f038); m.emissiveIntensity = 0.55; }
+            if (m.emissive) { const cHex = (global.getCollegeTheme ? global.getCollegeTheme(colCode).hex : '#A3F038'); m.emissive.set(cHex); m.emissiveIntensity = 0.65; }
             m.opacity = 1.0; m.transparent = false;
           };
           Array.isArray(hiMat) ? hiMat.forEach(applyHi) : applyHi(hiMat);
@@ -1500,26 +1522,34 @@
 
     _updateLabels() {
       if (!this.labelsContainer || !this.pinEls.length || !this.hostEl) return;
-      if (this.camMode === 'explore') {
+      if (this.camMode === 'explore' || this.sim.active) {
         this.pinEls.forEach((p) => { p.el.style.display = 'none'; });
         return;
       }
       const cw = this.hostEl.clientWidth || 600;
       const ch = this.hostEl.clientHeight || 400;
       const ar = this.isAr();
+      const placed = [];
       for (const item of this.pinEls) {
         const p = item.vec.clone().project(this.camera);
         if (p.z > 1 || p.z < -1) { item.el.style.display = 'none'; continue; }
         const x = (p.x * 0.5 + 0.5) * cw;
         const y = (-p.y * 0.5 + 0.5) * ch;
-        if (x < 18 || x > cw - 18 || y < 38 || y > ch - 52) {
+        if (x < 56 || x > cw - 56 || y < 44 || y > ch - 54) {
           item.el.style.display = 'none';
-        } else {
-          item.el.style.display = 'block';
-          item.el.style.left = x.toFixed(1) + 'px';
-          item.el.style.top = y.toFixed(1) + 'px';
-          item.el.textContent = `${item.lm.pin} ${ar ? item.lm.ar : item.lm.en}`;
+          continue;
         }
+        // Prevent overlapping HTML labels
+        const overlaps = placed.some((b) => Math.abs(b.x - x) < 126 && Math.abs(b.y - y) < 30);
+        if (overlaps) {
+          item.el.style.display = 'none';
+          continue;
+        }
+        placed.push({ x, y });
+        item.el.style.display = 'inline-flex';
+        item.el.style.left = x.toFixed(1) + 'px';
+        item.el.style.top = y.toFixed(1) + 'px';
+        item.el.textContent = ar ? item.lm.ar : item.lm.en;
       }
     }
   }

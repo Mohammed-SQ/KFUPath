@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="./js/kfupm-v9-assets.js"></script>
   <script src="./js/kfupm-3d-engine.js"></script>
   <script src="./js/kfupm-experience-ui.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -136,8 +137,8 @@
             <div class="hud-pills">
               <button type="button" class="btn btn-sm btn-primary" data-mmode="3d" data-i18n="m_3d">3D GLB</button>
               <button type="button" class="btn btn-sm" data-mmode="2d" data-i18n="m_2d">2D</button>
-              <button type="button" class="btn btn-sm btn-lime" id="mw-explore-btn">🚶 استكشاف 3D</button>
-              <button type="button" class="btn btn-sm" id="mw-topdown-btn">⬆ 2D Top</button>
+              <button type="button" class="btn btn-sm btn-lime" id="mw-explore-btn" data-i18n="mw_explore">استكشاف 3D</button>
+              <button type="button" class="btn btn-sm" id="mw-topdown-btn">2D Top</button>
             </div>
           </div>
         </div>
@@ -1342,41 +1343,90 @@
     el.innerHTML = `<div class="compact-cd-seg"><strong>${Math.floor(s/86400)}</strong><span>${isAr()?'يوم':'D'}</span></div><div class="compact-cd-seg"><strong>${Math.floor((s%86400)/3600)}</strong><span>${isAr()?'ساعة':'H'}</span></div><div class="compact-cd-seg"><strong>${Math.floor((s%3600)/60)}</strong><span>${isAr()?'دقيقة':'M'}</span></div><div class="compact-cd-seg"><strong>${s%60}</strong><span>${isAr()?'ثانية':'S'}</span></div>`;
   }
 
+  const COMPLETION_MSGS_AR = [
+    'أحسنت، أكملت هذه المرحلة بنجاح',
+    'خطوة أخرى نحو يومك المنتظر',
+    'أصبحت أقرب إلى لحظة التخرج',
+    'تقدم رائع نحو حفل دفعة 57'
+  ];
+  const COMPLETION_MSGS_EN = [
+    'Well done, you completed this stage',
+    'One step closer to your graduation day',
+    'Great progress toward Batch 57 ceremony',
+    'Stage complete — ready for the next step'
+  ];
+
+  window.saveKFUPathLot = function (lotLabel) {
+    state.savedLot = lotLabel;
+    saveState();
+  };
+
   function renderGraduate() {
     if (activeWidgetCtrl) { activeWidgetCtrl.destroy(); activeWidgetCtrl = null; }
-    const p = getProfile(), col = COL_MAP[p.college_code] || { color: '#A3F038', name_ar: p.college_ar, name_en: p.college_en };
-    const doneSet = new Set(state.completed[p.id] || []), pct = Math.round((doneSet.size / 11) * 100);
+    const p = getProfile();
+    const theme = window.getCollegeTheme ? window.getCollegeTheme(p.college_code) : { hex: '#97A5B9', textOn: '#041009', soft: 'rgba(151,165,185,0.22)', border: 'rgba(151,165,185,0.55)', code: p.college_code, ar: p.college_ar, en: p.college_en };
+    const ico = window.kfupmIco || (() => '');
+    const doneArr = Array.isArray(state.completed[p.id]) ? state.completed[p.id] : [];
+    const doneSet = new Set(doneArr);
+    const pct = Math.round((doneSet.size / 11) * 100);
     const firstName = (isAr() ? p.name_ar : p.name_en).split(' ')[0];
+
+    // Highest sequential unlocked station (1..11)
+    let nextAvailable = 1;
+    while (nextAvailable <= 11 && doneSet.has(nextAvailable)) nextAvailable++;
+
+    // Fix ALL bilingual labels in sidebar header & quick-4 buttons (zero Arabic in EN mode!)
+    const sideTitle = document.querySelector('#view-grad .grad-sidebar h3, #view-grad .grad-sidebar .sidebar-title, #view-grad .grad-sidebar strong');
+    if (sideTitle) sideTitle.textContent = isAr() ? 'مراحل رحلة التخرج' : 'Graduation Journey Steps';
+    const qaLabels = {
+      'qa-pass': isAr() ? 'بطاقتي' : 'My Pass',
+      'qa-invites': isAr() ? 'دعواتي' : 'My Invites',
+      'qa-seat': isAr() ? 'مقعدي' : 'My Seat',
+      'qa-map': isAr() ? 'الخريطة 3D' : '3D Map'
+    };
+    Object.entries(qaLabels).forEach(([qid, txt]) => {
+      const sp = document.querySelector(`#${qid} span:last-child`);
+      if (sp) sp.textContent = txt;
+    });
 
     document.getElementById('side-prog-badge').textContent = `${doneSet.size} / 11`;
     document.getElementById('side-prog-fill').style.width = pct + '%';
+
     const sList = document.getElementById('grad-sidebar-list');
-    sList.innerHTML = DATA.stations.map((s) => `<button type="button" class="side-step ${s.id===activeStation?'active':''} ${doneSet.has(s.id)?'done':''}" data-st="${s.id}"><span class="step-dot">${doneSet.has(s.id)?'✓':s.id}</span><span>${esc(isAr()?s.title_ar:s.title_en)}</span></button>`).join('');
+    sList.innerHTML = DATA.stations.map((s) => {
+      const isDone = doneSet.has(s.id);
+      const isCurrent = s.id === nextAvailable;
+      const isUpcoming = !isDone && s.id > nextAvailable;
+      const dotHtml = isDone ? ico('check') : s.id;
+      return `<button type="button" class="side-step ${s.id === activeStation ? 'active' : ''} ${isDone ? 'done' : ''} ${isCurrent ? 'is-current' : ''} ${isUpcoming ? 'is-upcoming' : ''}" data-st="${s.id}">
+        <span class="step-dot">${dotHtml}</span>
+        <span>${esc(isAr() ? s.title_ar : s.title_en)}</span>
+        ${isUpcoming ? `<span class="step-lock-ico" title="${isAr() ? 'للمعاينة — أكمل المحطات السابقة لإتمامها' : 'Preview available — complete prior stations to mark done'}">${ico('lock')}</span>` : ''}
+      </button>`;
+    }).join('');
     sList.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { activeStation = Number(b.dataset.st); renderGraduate(); renderRoleNavbar(); }));
 
+    // Compact Welcome Banner after Station 1 so the 3D campus and station content dominate the screen!
+    const compactCls = activeStation > 1 ? 'is-compact' : '';
     document.getElementById('grad-welcome-host').innerHTML = `
-      <div class="welcome-hero">
+      <div class="welcome-hero ${compactCls}">
         <img class="welcome-hero-bg" src="${HERO_URI}" alt="KFUPM Campus">
         <div class="welcome-hero-scrim"></div>
         <div class="welcome-hero-content">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;">
-            <span class="badge" style="border-color:${col.color};background:rgba(4,18,11,0.7);color:#fff;">${p.college_code}</span>
-            <span class="badge badge-lime">${isAr()?'تهنئة دفعة 57 • جامعة الملك فهد للبترول والمعادن':'Batch 57 • KFUPM'}</span>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px;">
+            <span class="badge" style="border-color:${theme.hex};background:${theme.hex};color:${theme.textOn};font-weight:800;">${esc(theme.code)}</span>
+            <span class="badge badge-lime">${isAr() ? 'دفعة 57 • جامعة الملك فهد للبترول والمعادن' : 'Batch 57 • KFUPM'}</span>
           </div>
-          <h1 class="welcome-title">${isAr()?`مبارك التخرج، ${esc(firstName)}!`:`Congratulations, ${esc(firstName)}!`}</h1>
-          <p class="welcome-sub">${esc(isAr()?col.name_ar:col.name_en)} • ${esc(isAr()?p.degree_ar:p.degree_en)}</p>
-          <p class="welcome-motivate">${isAr()?'سنوات من الجد والطموح تتوّج اليوم بأجمل لحظة — فخورون بإنجازك، وابدأ رحلتك نحو يوم التخرج من هنا.':'Years of dedication and ambition culminate in this proud moment — start your graduation journey from here.'}</p>
-          <div class="welcome-start-cue">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            <span>${isAr()?'ابدأ رحلتك خطوة بخطوة من المحطة الأولى أدناه':'Start your step-by-step journey from Station 1 below'}</span>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;">
-            <button type="button" class="welcome-journey-cta" id="btn-full-grad-journey">
-              <span>🎓</span>
+          <h1 class="welcome-title">${isAr() ? `مبارك التخرج، ${esc(firstName)}` : `Congratulations, ${esc(firstName)}`}</h1>
+          <p class="welcome-sub">${esc(isAr() ? theme.ar : theme.en)} • ${esc(isAr() ? p.degree_ar : p.degree_en)}</p>
+          <p class="welcome-motivate">${isAr() ? 'سنوات من الجد والطموح تتوّج اليوم بأجمل لحظة — ابدأ رحلتك نحو يوم التخرج من هنا.' : 'Years of dedication and ambition culminate in this proud moment — start your graduation journey here.'}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;">
+            <button type="button" class="welcome-journey-cta" id="btn-full-grad-journey" style="margin-top:0;">
+              ${ico('play')}
               <span>${isAr() ? 'عِش رحلتك قبل يوم التخرج' : 'Experience Your Graduation Journey'}</span>
             </button>
-            <button type="button" class="btn btn-lime btn-sm" id="btn-hero-explore" style="margin-top:14px;">
-              <span>🚶</span>
+            <button type="button" class="btn btn-lime btn-sm" id="btn-hero-explore">
+              ${ico('explore')}
               <span>${isAr() ? 'استكشاف الحرم 3D' : 'Explore Campus 3D'}</span>
             </button>
           </div>
@@ -1390,27 +1440,67 @@
     const exBtn = document.getElementById('btn-hero-explore');
     if (exBtn) exBtn.addEventListener('click', () => window.KFUPath3DUI && window.KFUPath3DUI.openExploreOverlay('univ-entrance-mountain'));
 
-    const st = DATA.stations.find((s) => s.id === activeStation) || DATA.stations[0], isDone = doneSet.has(st.id);
+    const st = DATA.stations.find((s) => s.id === activeStation) || DATA.stations[0];
+    const isDone = doneSet.has(st.id);
+    const prereqMet = Array.from({ length: st.id - 1 }, (_, i) => i + 1).every((id) => doneSet.has(id));
+    const missingId = Array.from({ length: st.id - 1 }, (_, i) => i + 1).find((id) => !doneSet.has(id));
+
     document.getElementById('grad-station-stage').innerHTML = `
       <article class="station-stage">
-        <span class="badge badge-lime">${isAr()?`المحطة ${st.id} من 11`:`Station ${st.id} of 11`}</span>
-        <h2 style="margin:6px 0 4px;font-size:1.55rem;">${esc(isAr()?st.title_ar:st.title_en)}</h2>
-        <p style="margin:0;color:var(--text-2);">${esc(isAr()?st.short_ar:st.short_en)}</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <span class="badge badge-lime">${isAr() ? `المحطة ${st.id} من 11` : `Station ${st.id} of 11`}</span>
+          ${isDone ? `<span class="badge badge-lime">${ico('check')} ${isAr() ? 'مكتملة' : 'Completed'}</span>` : (!prereqMet ? `<span class="badge">${ico('lock')} ${isAr() ? 'وضع المعاينة' : 'Preview Mode'}</span>` : '')}
+        </div>
+        <h2 style="margin:6px 0 4px;font-size:1.65rem;">${esc(isAr() ? st.title_ar : st.title_en)}</h2>
+        <p style="margin:0;color:var(--text-2);font-size:0.95rem;">${esc(isAr() ? st.short_ar : st.short_en)}</p>
+        ${!prereqMet && !isDone ? `<div class="v9-lock-notice">${ico('lock')}<span>${isAr() ? `يمكنك استعراض جميع المعلومات والخرائط بحرية، لكن إتمام هذه المحطة يُفتح بعد إكمال المحطة ${missingId} أولاً.` : `You can freely preview all details and maps here; marking this station complete unlocks after completing Station ${missingId}.`}</span></div>` : ''}
         <div id="station-unique-canvas"></div>
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--hairline);">
-          <button type="button" class="btn btn-sm" id="st-prev-btn" ${st.id===1?'disabled':''}>${isAr()?'السابقة':'Prev'}</button>
-          <button type="button" class="btn ${isDone?'btn-lime':'btn-primary'}" id="st-complete-btn">${isDone?(isAr()?'✓ مكتملة':'✓ Done'):(isAr()?'إكمال والانتقال للتالية':'Complete & Next')}</button>
-          <button type="button" class="btn btn-sm" id="st-next-btn" ${st.id===11?'disabled':''}>${isAr()?'التالية':'Next'}</button>
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--hairline);">
+          <button type="button" class="btn" id="st-prev-btn" ${st.id === 1 ? 'disabled' : ''}>${isAr() ? 'السابقة' : 'Previous'}</button>
+          <button type="button" class="btn ${isDone ? 'btn-lime' : 'btn-primary'}" id="st-complete-btn" ${!prereqMet && !isDone ? 'disabled' : ''}>
+            ${isDone ? `${ico('check')}<span>${isAr() ? 'تم الإكمال' : 'Completed'}</span>` : (prereqMet ? `${ico('check')}<span>${isAr() ? 'إكمال والانتقال للتالية' : 'Complete & Continue'}</span>` : `${ico('lock')}<span>${isAr() ? `أكمل المحطة ${missingId} أولاً` : `Complete Station ${missingId} First`}</span>`)}
+          </button>
+          <button type="button" class="btn" id="st-next-btn" ${st.id === 11 ? 'disabled' : ''}>${isAr() ? 'التالية' : 'Next'}</button>
         </div>
       </article>
     `;
-    document.getElementById('st-prev-btn').addEventListener('click', () => { if (activeStation>1) { activeStation--; renderGraduate(); } });
-    document.getElementById('st-next-btn').addEventListener('click', () => { if (activeStation<11) { activeStation++; renderGraduate(); } });
-    document.getElementById('st-complete-btn').addEventListener('click', () => {
+
+    function completeCurrentStation(autoAdvance = true) {
+      if (!prereqMet && !doneSet.has(st.id)) {
+        showToast(isAr() ? `يرجى إكمال المحطة ${missingId} أولاً.` : `Please complete Station ${missingId} first.`);
+        return false;
+      }
       const s = new Set(state.completed[p.id] || []);
-      if (s.has(st.id)) s.delete(st.id); else { s.add(st.id); burstConfetti(); if (activeStation < 11) activeStation++; }
-      state.completed[p.id] = Array.from(s); saveState(); renderGraduate();
-    });
+      const wasDone = s.has(st.id);
+      if (wasDone) {
+        // Keep sequential integrity if unchecking
+        for (let k = st.id; k <= 11; k++) s.delete(k);
+      } else {
+        s.add(st.id);
+        const msg = isAr()
+          ? COMPLETION_MSGS_AR[(st.id - 1) % COMPLETION_MSGS_AR.length]
+          : COMPLETION_MSGS_EN[(st.id - 1) % COMPLETION_MSGS_EN.length];
+        showToast(msg);
+      }
+      state.completed[p.id] = Array.from(s);
+      saveState();
+
+      if (!wasDone && s.size === 11 && window.KFUPath3DUI) {
+        renderGraduate();
+        window.KFUPath3DUI.openFinalCelebrationModal(p, {
+          savedLot: state.savedLot,
+          onOpenMap: (focusId) => go('map', { focus: focusId })
+        });
+        return true;
+      }
+      if (!wasDone && autoAdvance && activeStation < 11) activeStation++;
+      renderGraduate();
+      return true;
+    }
+
+    document.getElementById('st-prev-btn').addEventListener('click', () => { if (activeStation > 1) { activeStation--; renderGraduate(); } });
+    document.getElementById('st-next-btn').addEventListener('click', () => { if (activeStation < 11) { activeStation++; renderGraduate(); } });
+    document.getElementById('st-complete-btn').addEventListener('click', () => completeCurrentStation(true));
 
     const host = document.getElementById('station-unique-canvas');
     if (st.id === 1) {
@@ -1418,119 +1508,151 @@
         { k: 'elig_name', ar: 'تأكيد الأهلية ومراجعة الاسم الرباعي', en: 'Confirm eligibility & full name' },
         { k: 'elig_gown', ar: 'مراجعة موعد استلام زي التخرج', en: 'Review gown pickup appointment' },
         { k: 'elig_guests', ar: `تجهيز دعوتي الضيوف (${p.effective_guests} ضيوف مجاناً)`, en: `Prepare guest invitations (${p.effective_guests} complimentary)` },
-        { k: 'elig_gate', ar: `التعرف على بوابة الدخول (${p.entrance_gate_ar || 'الشرقية 3'})`, en: `Review stadium entry gate (${p.entrance_gate_en || 'East Gate 3'})` },
+        { k: 'elig_gate', ar: `التعرف على بوابة الدخول (${p.entrance_gate_ar || 'الشرقية 3'})`, en: `Review stadium entry gate (${p.entrance_gate_en || 'East Gate 3'})` }
       ];
       if (!state.checklist || typeof state.checklist !== 'object') state.checklist = {};
       const doneCount = ckItems.filter((c) => !!state.checklist[c.k]).length;
-      const pct = Math.round((doneCount / ckItems.length) * 100);
-      const activeTab = state.st1Tab || 'status';
-      const tabInfo = {
-        status: {
-          title: isAr() ? 'حالة التخرج: مؤهل ومعتمد' : 'Status: Eligible & Confirmed',
-          body: isAr() ? `أهليتك مكتملة ضمن خريجي دفعة 57. ترتيبك المعتمد في المسيرة #${p.procession_order} في قطاع ${p.seating_section}.` : `Your eligibility is confirmed for Batch 57. Approved procession order #${p.procession_order} in section ${p.seating_section}.`
-        },
-        academic: {
-          title: isAr() ? `${col.name_ar} (${p.college_code})` : `${col.name_en} (${p.college_code})`,
-          body: isAr() ? `الدرجة العلمية: ${p.degree_ar} • نقطة التجمع: ${p.gathering_point} • المقعد: صف ${p.seating_row} مقعد ${p.seating_seat}.` : `Degree: ${p.degree_en} • Gathering: ${p.gathering_point} • Seat: Row ${p.seating_row}, Seat ${p.seating_seat}.`
-        },
-        ceremony: {
-          title: isAr() ? 'جاهزية يوم الحفل — 15 أبريل 2027' : 'Ceremony Readiness — April 15, 2027',
-          body: isAr() ? `الحضور في الاستاد (مبنى 36) عبر ${p.entrance_gate_ar || 'البوابة الشرقية 3'} قبل الموعد بـ 60 دقيقة، مع ${p.effective_guests} دعوتين للضيوف.` : `Arrive at Stadium (Bldg 36) via ${p.entrance_gate_en || 'East Gate 3'} 60 mins early with ${p.effective_guests} guest invitations.`
-        }
-      };
-      const curTab = tabInfo[activeTab] || tabInfo.status;
+      const cpct = Math.round((doneCount / ckItems.length) * 100);
       host.innerHTML = `
-        <div class="st1-showcase">
-          <div class="st1-portrait-wrap">
-            <img class="st1-portrait-img" src="${GRAD_MALE_URI}" alt="${isAr()?'خريج جامعة الملك فهد للبترول والمعادن':'KFUPM Graduate'}">
-            <div class="st1-portrait-scrim"></div>
-            <div class="st1-top-badges">
-              <span class="badge badge-lime">${isAr()?'مؤهل للتخرج — دفعة 57':'Eligible — Batch 57'}</span>
-              <span class="badge" style="background:rgba(4,18,11,0.75);border-color:${col.color};color:#fff;">${p.college_code} • #${p.procession_order}</span>
-            </div>
-            <div class="st1-bottom-panel">
-              <div class="st1-hotspot-bar">
-                <button type="button" class="st1-hotspot-btn ${activeTab==='status'?'active':''}" data-st1-tab="status">${isAr()?'حالة الأهلية':'Eligibility'}</button>
-                <button type="button" class="st1-hotspot-btn ${activeTab==='academic'?'active':''}" data-st1-tab="academic">${isAr()?'الهوية الأكاديمية':'Academic ID'}</button>
-                <button type="button" class="st1-hotspot-btn ${activeTab==='ceremony'?'active':''}" data-st1-tab="ceremony">${isAr()?'جاهزية الحفل':'Ceremony Day'}</button>
-              </div>
-              <div class="st1-detail-strip" id="st1-detail-strip">
-                <strong>${esc(curTab.title)}</strong>
-                <span>${esc(curTab.body)}</span>
-              </div>
-            </div>
+        <div class="v9-st3-layout">
+          <div class="v9-char-stage" style="border-color:${theme.border};">
+            ${window.renderSaudiGraduateSVG ? window.renderSaudiGraduateSVG(p, { celebrating: isDone }) : ''}
           </div>
           <div class="st1-checklist-panel">
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <strong style="font-size:0.96rem;">${isAr()?'قائمة الاستعداد للتخرج':'Graduation Readiness'}</strong>
-                <span class="badge badge-lime" id="st1-pct">${pct}%</span>
+                <strong style="font-size:1.02rem;">${isAr() ? 'قائمة الاستعداد للتخرج' : 'Graduation Readiness Checklist'}</strong>
+                <span class="badge badge-lime" id="st1-pct">${cpct}%</span>
               </div>
-              <div class="st1-progress-track"><div class="st1-progress-fill" id="st1-bar" style="width:${pct}%;"></div></div>
+              <div class="st1-progress-track"><div class="st1-progress-fill" id="st1-bar" style="width:${cpct}%;"></div></div>
             </div>
             <div class="st1-check-list">
               ${ckItems.map((c) => {
                 const isCk = !!state.checklist[c.k];
-                return `<button type="button" class="st1-check-item ${isCk?'checked':''}" data-ck="${c.k}">
-                  <span class="st1-check-box">${isCk?'✓':''}</span>
-                  <span>${esc(isAr()?c.ar:c.en)}</span>
+                return `<button type="button" class="st1-check-item ${isCk ? 'checked' : ''}" data-ck="${c.k}">
+                  <span class="st1-check-box">${isCk ? ico('check') : ''}</span>
+                  <span>${esc(isAr() ? c.ar : c.en)}</span>
                 </button>`;
               }).join('')}
             </div>
-            <button type="button" class="btn btn-primary btn-sm" id="st1-next-btn" style="width:100%;">
-              ${isAr()?'ابدأ المحطة التالية: موعد الزي':'Start Next Station: Gown Date'}
-            </button>
+            <div class="v9-st3-meta-grid">
+              <div class="v9-st3-card"><span>${isAr() ? 'الكلية' : 'College'}</span><strong>${esc(isAr() ? theme.ar : theme.en)} (${esc(theme.code)})</strong></div>
+              <div class="v9-st3-card"><span>${isAr() ? 'الترتيب في المسيرة' : 'Procession Order'}</span><strong>#${p.procession_order || 1} • ${esc(p.seating_section || 'A')}</strong></div>
+            </div>
           </div>
         </div>`;
-
-      host.querySelectorAll('[data-st1-tab]').forEach((b) => {
-        b.addEventListener('click', () => {
-          state.st1Tab = b.dataset.st1Tab;
-          const info = tabInfo[state.st1Tab] || tabInfo.status;
-          host.querySelectorAll('[data-st1-tab]').forEach((x) => x.classList.toggle('active', x.dataset.st1Tab === state.st1Tab));
-          const strip = host.querySelector('#st1-detail-strip');
-          if (strip) strip.innerHTML = `<strong>${esc(info.title)}</strong><span>${esc(info.body)}</span>`;
-        });
-      });
       host.querySelectorAll('[data-ck]').forEach((b) => {
         b.addEventListener('click', () => {
           const k = b.dataset.ck;
           state.checklist[k] = !state.checklist[k];
           saveState();
           b.classList.toggle('checked', !!state.checklist[k]);
-          const box = b.querySelector('.st1-check-box');
-          if (box) box.textContent = state.checklist[k] ? '✓' : '';
+          b.querySelector('.st1-check-box').innerHTML = state.checklist[k] ? ico('check') : '';
           const dc = ckItems.filter((c) => !!state.checklist[c.k]).length;
           const np = Math.round((dc / ckItems.length) * 100);
-          const pctEl = host.querySelector('#st1-pct');
-          const barEl = host.querySelector('#st1-bar');
-          if (pctEl) pctEl.textContent = `${np}%`;
-          if (barEl) barEl.style.width = `${np}%`;
-          if (dc === ckItems.length) {
-            state.completed[1] = true;
-            saveState();
-            showToast(isAr() ? 'أحسنت! أتممت قائمة الاستعداد للمحطة الأولى.' : 'Great job! Station 1 readiness checklist complete.');
-          }
+          host.querySelector('#st1-pct').textContent = `${np}%`;
+          host.querySelector('#st1-bar').style.width = `${np}%`;
         });
       });
-      const nxt = host.querySelector('#st1-next-btn');
-      if (nxt) nxt.addEventListener('click', () => {
-        state.completed[1] = true;
-        state.station = 2;
-        saveState();
-        renderGraduate();
-      });
     } else if (st.id === 2) {
-      const apptDay = Number(p.gown_appointment_date.split('-')[2]) || 6;
-      host.innerHTML = `<div class="station-visual-hero"><div class="cal-grid">${Array.from({length:21},(_,i)=>{const d=i+1;return `<div class="cal-day ${d===apptDay?'is-appt':(d===15?'is-ceremony':'')}"><span>${d}</span></div>`;}).join('')}</div></div>`;
+      const apptDay = Number((p.gown_appointment_date || '2027-04-06').split('-')[2]) || 6;
+      host.innerHTML = `
+        <div class="k3d-brief-grid" style="margin-top:14px;">
+          <div class="k3d-brief-item"><span class="k3d-brief-lbl">${isAr() ? 'تاريخ الموعد' : 'Appointment Date'}</span><strong>${esc(p.gown_appointment_date || '2027-04-06')}</strong></div>
+          <div class="k3d-brief-item"><span class="k3d-brief-lbl">${isAr() ? 'الموقع' : 'Location'}</span><strong>${isAr() ? 'مبنى 54 — قاعة توزيع الأزياء' : 'Building 54 — Gown Distribution Hall'}</strong></div>
+          <div class="k3d-brief-item"><span class="k3d-brief-lbl">${isAr() ? 'المتطلبات' : 'Bring'}</span><strong>${isAr() ? 'البطاقة الجامعية الأصلية' : 'Original KFUPM Student ID'}</strong></div>
+        </div>
+        <div class="station-visual-hero" style="margin-top:12px;"><div class="cal-grid">${Array.from({ length: 21 }, (_, i) => { const d = i + 1; return `<div class="cal-day ${d === apptDay ? 'is-appt' : (d === 15 ? 'is-ceremony' : '')}"><span>${d}</span></div>`; }).join('')}</div></div>`;
     } else if (st.id === 3) {
-      host.innerHTML = `<div class="station-visual-hero"><div id="gown-3d" style="height:270px;"></div></div>`;
-      activeWidgetCtrl = mount3DGown(host.querySelector('#gown-3d'), col.color);
+      // V9: Personalized Full-Body 2D Saudi Graduate Character + Explicit Collection Confirmation
+      const gownKey = `gown_collected_${p.id}`;
+      const collected = !!state.checklist[gownKey] || isDone;
+      host.innerHTML = `
+        <div class="v9-st3-layout">
+          <div class="v9-char-stage" id="st3-char-box" style="border-color:${theme.border};">
+            ${window.renderSaudiGraduateSVG ? window.renderSaudiGraduateSVG(p, { celebrating: collected }) : ''}
+          </div>
+          <div class="v9-st3-details">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <span class="badge" style="background:${theme.hex};color:${theme.textOn};border:none;">${esc(theme.code)} • ${esc(theme.hex)}</span>
+              <span class="badge badge-lime">${isAr() ? (p.gender === 'female' ? 'زي تخرج الطالبات المعتمد' : 'البشت السعودي الرسمي للتخرج') : (p.gender === 'female' ? 'Official Saudi Female Attire' : 'Official Saudi Male Bisht Attire')}</span>
+            </div>
+            <div class="v9-st3-meta-grid">
+              <div class="v9-st3-card"><span>${isAr() ? 'موعد الاستلام' : 'Collection Date'}</span><strong>${esc(p.gown_appointment_date || '2027-04-06')} • 09:00 – 16:00</strong></div>
+              <div class="v9-st3-card"><span>${isAr() ? 'المبنى والقاعة' : 'Building & Room'}</span><strong>${isAr() ? 'مبنى 54 — القاعة الرئيسية (الدور الأرضي)' : 'Building 54 — Main Hall (Ground Floor)'}</strong></div>
+              <div class="v9-st3-card"><span>${isAr() ? 'المتطلب الأساسي' : 'Required ID'}</span><strong>${isAr() ? 'إبراز البطاقة الجامعية الأصلية' : 'Original KFUPM University ID'}</strong></div>
+              <div class="v9-st3-card"><span>${isAr() ? 'لون الكلية المعتمد' : 'Official College Color'}</span><strong style="color:${theme.hex};">${esc(isAr() ? theme.ar : theme.en)}</strong></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;">
+              <button type="button" class="btn ${collected ? 'btn-lime' : 'btn-primary'}" id="st3-confirm-gown">
+                ${ico('check')}<span>${collected ? (isAr() ? 'تم تأكيد استلام زي التخرج' : 'Graduation Attire Collected') : (isAr() ? 'استلمت زي التخرج' : 'I have collected my graduation attire')}</span>
+              </button>
+              <button type="button" class="btn" id="st3-dir-btn">
+                ${ico('pin')}<span>${isAr() ? 'الاتجاهات إلى مبنى 54 على الخريطة' : 'Directions to Bldg 54 on Map'}</span>
+              </button>
+            </div>
+          </div>
+        </div>`;
+      host.querySelector('#st3-confirm-gown').addEventListener('click', () => {
+        state.checklist[gownKey] = true;
+        saveState();
+        const box = host.querySelector('#st3-char-box');
+        if (box && window.renderSaudiGraduateSVG) box.innerHTML = window.renderSaudiGraduateSVG(p, { celebrating: true });
+        if (prereqMet) {
+          completeCurrentStation(false);
+        } else {
+          showToast(isAr() ? `تم حفظ استلام الزي! أكمل المحطة ${missingId} لفتح إكمال المحطة 3.` : `Attire receipt saved! Complete Station ${missingId} to unlock Station 3 completion.`);
+          renderGraduate();
+        }
+      });
+      host.querySelector('#st3-dir-btn').addEventListener('click', () => go('map', { focus: 'b54' }));
     } else if (st.id === 4) {
-      // Two Smart Digital Invitations with REAL QR Codes & WhatsApp Share!
-      const slots = p.effective_guests;
-      host.innerHTML = `<div class="tickets-2">${Array.from({length:slots},(_,i)=>`<div class="event-ticket"><div class="ticket-top"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span class="badge badge-lime">${isAr()?`دعوة ضيف #${i+1}`:`Guest Ticket #${i+1}`}</span><span style="font-size:0.72rem;color:var(--text-3);">BATCH 57</span></div><div style="text-align:center;margin:10px 0;"><div class="qr-box" id="grad-qr-${i}"></div></div></div><div class="ticket-bot"><a class="btn btn-primary btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent((isAr()?'دعوة حضور حفل تخرج دفعة 57: ':'KFUPM Batch 57 Guest Invitation: ')+buildInviteUrl(p.id,i+1))}">${isAr()?'إرسال عبر واتساب':'Share via WhatsApp'}</a><button type="button" class="btn btn-lime btn-sm" data-test-inv="${i+1}">${isAr()?'معاينة تجربة الضيف بهذه الدعوة':'Preview Personalized Guest View'}</button></div></div>`).join('')}</div>`;
-      for (let i = 0; i < slots; i++) renderRealQr(document.getElementById(`grad-qr-${i}`), buildInviteUrl(p.id, i + 1), 112);
+      // V9: Two Luxury Apple-Wallet-Inspired Digital Graduation Invitations
+      const slots = Math.min(2, p.effective_guests || 2);
+      host.innerHTML = `
+        <div class="v9-tickets-grid">
+          ${Array.from({ length: slots }, (_, i) => {
+            const slotNum = i + 1;
+            const invUrl = buildInviteUrl(p.id, slotNum);
+            const waText = (isAr() ? `يسعدني دعوتك لحضور حفل تخرجي (دفعة 57 — جامعة الملك فهد للبترول والمعادن): ` : `You are invited to my KFUPM Batch 57 Graduation Ceremony: `) + invUrl;
+            return `
+              <div class="v9-wallet-ticket" id="v9-ticket-${slotNum}">
+                <div class="v9-ticket-accent" style="background:${theme.hex};"></div>
+                <div class="v9-ticket-head">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <img src="${LOGO_URI}" alt="KFUPath" style="height:24px;width:auto;">
+                    <span style="font-size:0.78rem;font-weight:800;color:var(--lime-hi);">KFUPM • BATCH 57</span>
+                  </div>
+                  <span class="badge" style="background:${theme.hex};color:${theme.textOn};border:none;">${isAr() ? `دعوة ضيف #${slotNum}` : `Guest #${slotNum}`}</span>
+                </div>
+                <div class="v9-ticket-body">
+                  <div>
+                    <div style="font-size:0.74rem;color:var(--lime);font-weight:700;margin-bottom:3px;">${isAr() ? 'دعوة حضور رسمية' : 'OFFICIAL GRADUATION INVITATION'}</div>
+                    <h3 style="margin:0 0 4px;font-size:1.18rem;color:#fff;">${esc(isAr() ? p.name_ar : p.name_en)}</h3>
+                    <div style="font-size:0.84rem;color:var(--text-2);margin-bottom:10px;">${esc(isAr() ? theme.ar : theme.en)} (${esc(theme.code)})</div>
+                    <div style="font-size:0.8rem;color:#fff;font-weight:600;">${isAr() ? '15 أبريل 2027 • 08:00 مساءً' : 'April 15, 2027 • 8:00 PM'}</div>
+                    <div style="font-size:0.76rem;color:var(--text-3);">${isAr() ? 'الاستاد الرياضي (مبنى 36) — الظهران' : 'KFUPM Stadium (Bldg 36) — Dhahran'}</div>
+                  </div>
+                  <div class="v9-ticket-qr" id="grad-qr-${i}"></div>
+                </div>
+                <div class="v9-ticket-perf"></div>
+                <div class="v9-ticket-actions">
+                  <a class="btn btn-primary btn-sm" data-wa-inv="${slotNum}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(waText)}">${ico('share')}<span>${isAr() ? 'مشاركة عبر واتساب' : 'Share via WhatsApp'}</span></a>
+                  <button type="button" class="btn btn-lime btn-sm" data-dl-inv="${slotNum}">${ico('download')}<span>${isAr() ? 'تحميل كصورة' : 'Download PNG'}</span></button>
+                  <button type="button" class="btn btn-sm" data-test-inv="${slotNum}">${ico('eye')}<span>${isAr() ? 'معاينة الضيف' : 'Guest Preview'}</span></button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>`;
+      for (let i = 0; i < slots; i++) renderRealQr(document.getElementById(`grad-qr-${i}`), buildInviteUrl(p.id, i + 1), 118);
+      host.querySelectorAll('[data-wa-inv]').forEach((a) => a.addEventListener('click', () => {
+        showToast(isAr() ? `تم فتح واتساب لمشاركة دعوة الضيف #${a.dataset.waInv}.` : `Opened WhatsApp to share Guest #${a.dataset.waInv} invitation.`);
+      }));
+      host.querySelectorAll('[data-dl-inv]').forEach((b) => b.addEventListener('click', () => {
+        const sn = Number(b.dataset.dlInv);
+        if (window.downloadInvitationPNG) window.downloadInvitationPNG(p, sn, document.getElementById(`grad-qr-${sn - 1}`), isAr());
+        showToast(isAr() ? `تم تحميل بطاقة الدعوة #${sn} بنجاح.` : `Downloaded Invitation #${sn} PNG.`);
+      }));
       host.querySelectorAll('[data-test-inv]').forEach((b) => b.addEventListener('click', () => {
         state.guestInviteGradId = p.id; state.guestSlotNum = Number(b.dataset.testInv); state.guestMode = 'home'; state.role = 'guest'; saveState(); go('guest');
       }));
@@ -1546,14 +1668,11 @@
       activeWidgetCtrl = window.KFUPath3DUI.mountStation9Seating(host, p);
     } else if (st.id === 10 && window.KFUPath3DUI) {
       activeWidgetCtrl = window.KFUPath3DUI.mountStation10Procession(host, p);
-    } else if (st.id === 11) {
-      burstConfetti();
-      host.innerHTML = `<div class="station-visual-hero" style="padding:20px;text-align:center;"><strong style="font-size:1.25rem;color:var(--lime);">${isAr()?'ألف مبروك التخرج لدفعة 57!':'Congratulations Batch 57!'}</strong><p style="color:var(--text-2);">${isAr()?'نقطة اللقاء: ساحة برج الجامعة • موقفك: ':'Meeting: Water Tower • Saved Lot: '}${state.savedLot||'—'}</p><div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:10px;"><button type="button" class="btn btn-primary btn-sm" id="g11-map">${isAr()?'العودة للموقف على الخريطة 3D':'Return to Parking on 3D Map'}</button><button type="button" class="btn btn-lime btn-sm" id="g11-journey">${isAr()?'إعادة عيش الرحلة الكاملة':'Replay Full Graduation Journey'}</button></div></div>`;
-      host.querySelector('#g11-map').addEventListener('click', () => go('map', { focus: window.getGraduateParkingType ? window.getGraduateParkingType(p) : 'parking-4f' }));
-      host.querySelector('#g11-journey').addEventListener('click', () => window.KFUPath3DUI && window.KFUPath3DUI.openFullGraduationJourney(p));
-    } else {
-      host.innerHTML = `<div class="station-visual-hero" style="padding:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><span>${esc(isAr()?st.where_ar:st.where_en)} • ${esc(isAr()?st.when_ar:st.when_en)}</span><button type="button" class="btn btn-primary btn-sm" id="gst-map">${isAr()?'عرض على الخريطة 2D/3D':'Open on 2D/3D Map'}</button></div>`;
-      host.querySelector('#gst-map').addEventListener('click', () => go('map', { focus: 'stadium-b36' }));
+    } else if (st.id === 11 && window.KFUPath3DUI) {
+      activeWidgetCtrl = window.KFUPath3DUI.mountStation11AfterCeremony(host, p, {
+        savedLot: state.savedLot,
+        onOpenMap: (focusId) => go('map', { focus: focusId })
+      });
     }
   }
 
@@ -1561,15 +1680,15 @@
   let mapMode = '3d', selectedLocId = 'lot-59', z2d = 1, px2d = 0, py2d = 0, mapReady = false, campus3D = null;
 
   const GLB_LANDMARKS = [
-    { id: 'univ-entrance-mountain', code_ar: 'بوابة الجبل',      code_en: 'Mountain Entrance', pin: '🏛️' },
-    { id: 'univ-entrance-parking',  code_ar: 'بوابة المواقف',    code_en: 'Parking Entrance',  pin: '🏛️' },
-    { id: 'parking-4f',             code_ar: 'مبنى المواقف 59',  code_en: '4F Parking (P59)',  pin: '🅿️' },
-    { id: 'parking-outdoor',        code_ar: 'المواقف P2',       code_en: 'Outdoor Lot P2',    pin: '🅿️' },
-    { id: 'bus-stop-stadium',       code_ar: 'محطة الاستاد',     code_en: 'Stadium Bus Hub',   pin: '🚌' },
-    { id: 'gate-3',                 code_ar: 'بوابة الاستاد 3',  code_en: 'Stadium Gate 3',    pin: '🚪' },
-    { id: 'stadium-b36',            code_ar: 'الاستاد B36',      code_en: 'Stadium B36',       pin: '🏟️' },
-    { id: 'water-tower',            code_ar: 'برج الجامعة',      code_en: 'Water Tower',       pin: '🗼' },
-    { id: 'my-seat',                code_ar: 'مقعدك 🎓',         code_en: 'Your Seat 🎓',      pin: '🎓', isSeat: true }
+    { id: 'univ-entrance-mountain', code_ar: 'بوابة الجبل',      code_en: 'Mountain Entrance', pin: '' },
+    { id: 'univ-entrance-parking',  code_ar: 'بوابة المواقف',    code_en: 'Parking Entrance',  pin: '' },
+    { id: 'parking-4f',             code_ar: 'مبنى المواقف 59',  code_en: '4F Parking (P59)',  pin: '' },
+    { id: 'parking-outdoor',        code_ar: 'المواقف P2',       code_en: 'Outdoor Lot P2',    pin: '' },
+    { id: 'bus-stop-stadium',       code_ar: 'محطة الاستاد',     code_en: 'Stadium Bus Hub',   pin: '' },
+    { id: 'gate-3',                 code_ar: 'بوابة الاستاد 3',  code_en: 'Stadium Gate 3',    pin: '' },
+    { id: 'stadium-b36',            code_ar: 'الاستاد B36',      code_en: 'Stadium B36',       pin: '' },
+    { id: 'water-tower',            code_ar: 'برج الجامعة',      code_en: 'Water Tower',       pin: '' },
+    { id: 'my-seat',                code_ar: 'مقعدك',         code_en: 'Your Seat',      pin: '', isSeat: true }
   ];
 
   const JOURNEY_STEPS = [
