@@ -504,8 +504,127 @@
     modal.querySelector('#cel-close').addEventListener('click', cleanup);
   }
 
+  // ==================== INTERACTIVE 3D BUS STATION PANEL (SHARED 54-BUS SIM) ====================
+  let busPanelTimer = null;
+
+  function formatCountdown(etaSec, arrived, ar) {
+    if (arrived || etaSec <= 0) return ar ? 'وصلت الحافلة' : 'Bus Arrived';
+    const m = Math.floor(etaSec / 60);
+    const s = etaSec % 60;
+    if (m === 0) return ar ? `${s} ثانية` : `${s} sec`;
+    return ar ? `${m} د ${String(s).padStart(2, '0')} ث` : `${m} min ${String(s).padStart(2, '0')} sec`;
+  }
+
+  function formatMMSS(etaSec, arrived, ar) {
+    if (arrived || etaSec <= 0) return ar ? 'وصلت الآن' : 'ARRIVED';
+    const m = Math.floor(etaSec / 60);
+    const s = etaSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function closeBusStationPanel() {
+    if (busPanelTimer) { clearInterval(busPanelTimer); busPanelTimer = null; }
+    const existing = document.getElementById('k3d-bus-station-panel');
+    if (existing) existing.remove();
+  }
+
+  function openBusStationPanel(stationId, parentEl) {
+    closeBusStationPanel();
+    const eng = global.kfupmEngine;
+    if (!eng || !eng.getStationArrivals) return;
+    const host = parentEl || document.getElementById('view-map') || document.body;
+
+    const panel = document.createElement('div');
+    panel.id = 'k3d-bus-station-panel';
+    panel.className = 'k3d-bus-panel';
+    host.appendChild(panel);
+
+    const render = () => {
+      if (!document.getElementById('k3d-bus-station-panel')) {
+        if (busPanelTimer) { clearInterval(busPanelTimer); busPanelTimer = null; }
+        return;
+      }
+      const ar = isAr();
+      const data = eng.getStationArrivals(stationId, 3);
+      const next = data.arrivals[0];
+      const isTrackingNext = next && eng.trackedBusId === next.busId;
+
+      panel.innerHTML = `
+        <div class="k3d-bp-head">
+          <div class="k3d-bp-title-wrap">
+            <span class="k3d-bp-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2"><rect x="3" y="6" width="18" height="11" rx="2"/><path d="M3 11h18M7 17v2M17 17v2"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/></svg>
+            </span>
+            <div>
+              <strong class="k3d-bp-name">${esc(ar ? data.name_ar : data.name_en)}</strong>
+              <span class="k3d-bp-dest">${t('الوجهة:', 'Destination:')} ${esc(ar ? data.dest_ar : data.dest_en)}</span>
+            </div>
+          </div>
+          <div class="k3d-bp-head-right">
+            <span class="k3d-bp-sim-tag">${t('محاكاة 54 حافلة', 'Simulated · 54 Buses')}</span>
+            <button type="button" class="k3d-bp-close" id="k3d-bp-close-btn" aria-label="${t('إغلاق', 'Close')}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+        ${next ? `
+          <div class="k3d-bp-next">
+            <div class="k3d-bp-metric">
+              <span class="k3d-bp-lbl">${t('الحافلة القادمة', 'Next Bus')}</span>
+              <strong class="k3d-bp-busid">${esc(next.busId)}</strong>
+            </div>
+            <div class="k3d-bp-metric k3d-bp-metric-eta">
+              <span class="k3d-bp-lbl">${t('وقت الوصول المتوقع', 'Estimated Arrival')}</span>
+              <strong class="k3d-bp-eta ${next.arrived ? 'arrived' : ''}">${formatMMSS(next.etaSec, next.arrived, ar)}</strong>
+            </div>
+          </div>
+          <div class="k3d-bp-actions">
+            <button type="button" class="btn btn-sm ${isTrackingNext ? 'btn-lime' : 'btn-primary'}" id="k3d-bp-track-main" data-track-bus="${esc(next.busId)}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>${isTrackingNext ? t('إيقاف تتبع الحافلة', 'Stop Tracking Bus') : t('تتبع الحافلة', 'Track Bus')}</span>
+            </button>
+          </div>
+        ` : ''}
+        <div class="k3d-bp-list">
+          <div class="k3d-bp-list-hd">${t('الرحلات القادمة (محسوبة من حركة الحافلات)', 'Next 3 Scheduled Arrivals (Live Sim)')}</div>
+          ${data.arrivals.map((a) => {
+            const trk = eng.trackedBusId === a.busId;
+            return `<div class="k3d-bp-row ${a.arrived ? 'is-arrived' : ''}">
+              <span class="k3d-bp-dot" style="background:${a.accentHex};"></span>
+              <strong class="k3d-bp-row-id">${esc(a.busId)}</strong>
+              <span class="k3d-bp-row-eta">${formatCountdown(a.etaSec, a.arrived, ar)}</span>
+              <button type="button" class="k3d-bp-mini-track ${trk ? 'active' : ''}" data-track-bus="${esc(a.busId)}">${trk ? t('متابع', 'Tracking') : t('تتبع', 'Track')}</button>
+            </div>`;
+          }).join('')}
+        </div>
+      `;
+
+      panel.querySelector('#k3d-bp-close-btn')?.addEventListener('click', () => {
+        closeBusStationPanel();
+      });
+      panel.querySelectorAll('[data-track-bus]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const bid = btn.dataset.trackBus;
+          if (eng.trackedBusId === bid) {
+            eng.stopTrackingBus();
+          } else {
+            eng.trackBus(bid);
+            if (typeof global.showToast === 'function') {
+              global.showToast(ar ? `جاري تتبع ${bid} مباشرة على الخريطة` : `Tracking ${bid} live on the 3D map`);
+            }
+          }
+          render();
+        });
+      });
+    };
+
+    render();
+    busPanelTimer = setInterval(render, 1000);
+  }
+
   // ==================== FULL-SCREEN 12-STAGE GRADUATION JOURNEY ====================
   function openFullGraduationJourney(profile) {
+    closeBusStationPanel();
     let modal = document.getElementById('k3d-journey-modal');
     if (modal) modal.remove();
     modal = document.createElement('div');
@@ -515,11 +634,18 @@
       <div class="k3d-fs-topbar">
         <div class="k3d-fs-title-grp">
           <span class="badge badge-lime" id="fj-badge">1 / 12</span>
-          <strong id="fj-title">${t('عِش رحلتك قبل يوم التخرج', 'Experience Your Graduation Journey')}</strong>
+          <strong id="fj-title">${t('1. دخول جامعة الملك فهد بالسيارة', '1. Enter KFUPM by Car')}</strong>
         </div>
         <div class="k3d-fs-controls">
-          <button type="button" class="btn btn-primary btn-sm" id="fj-play">${ico('pause')}</button>
-          <button type="button" class="btn btn-sm" id="fj-skip">${ico('skip')}<span>${t('تخطي', 'Skip')}</span></button>
+          <button type="button" class="btn btn-sm" id="fj-prev" aria-label="${t('المرحلة السابقة', 'Previous Stage')}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>${t('السابق', 'Prev')}</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="fj-play" aria-label="${t('تشغيل أو إيقاف', 'Play or Pause')}">${ico('pause')}</button>
+          <button type="button" class="btn btn-sm" id="fj-next" aria-label="${t('المرحلة التالية', 'Next Stage')}">
+            <span>${t('التالي', 'Next')}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
           <button type="button" class="btn btn-sm" id="fj-restart">${ico('restart')}<span>${t('إعادة', 'Restart')}</span></button>
           <button type="button" class="btn btn-sm" id="fj-spd">1x</button>
           <button type="button" class="btn btn-danger btn-sm" id="fj-exit">${ico('close')}<span>${t('خروج', 'Exit')}</span></button>
@@ -527,22 +653,27 @@
       </div>
       <div class="k3d-fs-canvas" id="fj-canvas"></div>
       <div class="k3d-fs-bottom">
-        <p class="k3d-fs-desc" id="fj-desc">${t('محاكاة تفاعلية ثلاثية الأبعاد لرحلة تخرجك الكاملة داخل جامعة الملك فهد.', 'Interactive 3D simulation of your full KFUPM graduation day.')}</p>
+        <div class="k3d-fs-desc-row">
+          <p class="k3d-fs-desc" id="fj-desc">${t('تعبر سيارتك بوابة جامعة الملك فهد للبترول والمعادن الرئيسية.', 'Drive beneath the iconic KFUPM university entrance gate.')}</p>
+          <span class="k3d-fs-pct" id="fj-pct">8%</span>
+        </div>
         <div class="k3d-fs-progress-track"><div class="k3d-fs-progress-fill" id="fj-bar" style="width:8%;"></div></div>
         <div class="k3d-fs-stages">
-          ${global.KFUPM_FULL_JOURNEY_STAGES.map((st, idx) => `<button type="button" class="k3d-stage-pill ${idx === 0 ? 'active' : ''}" data-fj="${idx}">${st.id}</button>`).join('')}
+          ${global.KFUPM_FULL_JOURNEY_STAGES.map((st, idx) => `<button type="button" class="k3d-stage-pill ${idx === 0 ? 'active' : ''}" data-fj="${idx}" title="${esc(isAr() ? st.ar : st.en)}">${st.id}</button>`).join('')}
         </div>
       </div>
     `;
     document.body.appendChild(modal);
 
     const eng = global.kfupmEngine;
-    eng.mountTo(modal.querySelector('#fj-canvas'), { showLabels: false, manualControls: true });
+    // CRITICAL: manualControls: false so Cinematic Follow has exclusive control!
+    eng.mountTo(modal.querySelector('#fj-canvas'), { showLabels: false, manualControls: false });
 
     const badge = modal.querySelector('#fj-badge');
     const titleEl = modal.querySelector('#fj-title');
     const descEl = modal.querySelector('#fj-desc');
     const barEl = modal.querySelector('#fj-bar');
+    const pctEl = modal.querySelector('#fj-pct');
     const playBtn = modal.querySelector('#fj-play');
     const spdBtn = modal.querySelector('#fj-spd');
     const pills = modal.querySelectorAll('[data-fj]');
@@ -554,14 +685,21 @@
           titleEl.textContent = isAr() ? stageInfo.ar : stageInfo.en;
           descEl.textContent = isAr() ? stageInfo.desc_ar : stageInfo.desc_en;
         }
-        barEl.style.width = `${Math.max(4, Math.round(u * 100))}%`;
-        pills.forEach((p) => p.classList.toggle('active', Number(p.dataset.fj) === stageIdx));
+        const pct = Math.max(4, Math.round(u * 100));
+        barEl.style.width = `${pct}%`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        pills.forEach((p) => {
+          const pi = Number(p.dataset.fj);
+          p.classList.toggle('active', pi === stageIdx);
+          p.classList.toggle('done', pi < stageIdx);
+        });
       },
       onComplete: () => { playBtn.innerHTML = ico('play'); }
     });
 
     playBtn.addEventListener('click', () => { playBtn.innerHTML = eng.togglePlay() ? ico('pause') : ico('play'); });
-    modal.querySelector('#fj-skip').addEventListener('click', () => eng.skipJourneyStage());
+    modal.querySelector('#fj-prev').addEventListener('click', () => eng.prevJourneyStage());
+    modal.querySelector('#fj-next').addEventListener('click', () => eng.skipJourneyStage());
     modal.querySelector('#fj-restart').addEventListener('click', () => { eng.restartSimulation(); playBtn.innerHTML = ico('pause'); });
     spdBtn.addEventListener('click', () => {
       const next = eng.sim.speed === 1 ? 2 : (eng.sim.speed === 2 ? 0.5 : 1);
@@ -686,6 +824,8 @@
     mountStation11AfterCeremony,
     openFinalCelebrationModal,
     openFullGraduationJourney,
-    openExploreOverlay
+    openExploreOverlay,
+    openBusStationPanel,
+    closeBusStationPanel
   };
 })(window);

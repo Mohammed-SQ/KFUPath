@@ -1,13 +1,24 @@
 /* ==========================================================================
-   KFUPath — Shared Three.js 3D Campus & Interactive Graduation Engine
+   KFUPath V12 — Shared Three.js 3D Campus, 54-Bus Intelligent Shuttle &
+   Synchronized Cinematic Camera Engine
    Uses the completed Blender model: ./assets/kfupm_campus_map.glb
    Single shared WebGL renderer + lazy-loaded GLB reused across all stations,
-   full-screen 12-stage journey, and GeoGuessr-style virtual exploration.
+   full-screen 12-stage journey, Guest Experience, and 3D Campus Map.
    ========================================================================== */
 (function (global) {
   'use strict';
 
   const GLB_URL = './assets/kfupm_campus_map.glb';
+
+  // Explicit Camera Controller States
+  const CAM_STATE = {
+    CINEMATIC_FOLLOW: 'cinematic-follow',
+    FREE_EXPLORATION: 'free-exploration',
+    DESTINATION_FOCUS: 'destination-focus',
+    FPV_SEAT: 'fpv-seat',
+    EXPLORE_WALK: 'explore-walk',
+    BUS_TRACK: 'bus-track'
+  };
 
   // Exact Three.js Y-up coordinates verified directly from kfupm_campus_map.glb (v7)
   const LANDMARKS = {
@@ -47,15 +58,17 @@
       id: 'bus-stop-p4f', category: 'bus_shelter',
       nodeName: 'BusStation_01_Parking4F_Platform',
       pos: [-74.0, 2.2, 44.9], cam: [-90, 14, 62], pin: '',
-      ar: 'محطة الحافلات 1 (مبنى 59)', en: 'Bus Shelter 1 (4F Parking)',
-      info_ar: 'محطة انتظار مكيفة لنقل الخريجين والضيوف من مبنى المواقف إلى الاستاد.',
-      info_en: 'Glass-enclosed shuttle shelter serving the 4-Floor Parking Building.'
+      ar: 'محطة حافلات موقف 59', en: 'Parking 59 Shuttle Station',
+      dest_ar: 'الاستاد الرياضي (البوابة 3)', dest_en: 'Graduation Stadium (East Hub)',
+      info_ar: 'محطة انتظار مكيفة لنقل الخريجين والضيوف من مبنى المواقف 59 إلى الاستاد.',
+      info_en: 'Glass-enclosed shuttle shelter serving Parking 59 toward the Stadium.'
     },
     'bus-stop-p2': {
       id: 'bus-stop-p2', category: 'bus_shelter',
       nodeName: 'BusStation_02_Parking2_Platform',
       pos: [76.2, 2.2, 37.0], cam: [94, 14, 54], pin: '',
-      ar: 'محطة الحافلات 2 (المواقف P2)', en: 'Bus Shelter 2 (Outdoor P2)',
+      ar: 'محطة حافلات المواقف P2', en: 'Parking P2 Shuttle Station',
+      dest_ar: 'الاستاد الرياضي (البوابة 3)', dest_en: 'Graduation Stadium (East Hub)',
       info_ar: 'محطة انتظار مكيفة تخدم المواقف الخارجية P2 باتجاه الاستاد.',
       info_en: 'Glass-enclosed shuttle shelter serving Outdoor Parking P2 toward the Stadium.'
     },
@@ -63,9 +76,10 @@
       id: 'bus-stop-stadium', category: 'bus_shelter',
       nodeName: 'BusStation_03_StadiumEast_Platform',
       pos: [62.5, 2.2, -14.0], cam: [84, 16, 4], pin: '',
-      ar: 'محطة نزول الاستاد (البوابة 3)', en: 'Stadium East Bus Drop-Off',
-      info_ar: 'نقطة النزول الرئيسية للحافلات الترددية أمام البوابة الشرقية للاستاد.',
-      info_en: 'Main shuttle drop-off hub directly outside Stadium East Gate 3.'
+      ar: 'محطة نزول الاستاد (البوابة 3)', en: 'Stadium East Shuttle Hub',
+      dest_ar: 'العودة للمواقف 59 و P2', dest_en: 'Return to Parking 59 & P2',
+      info_ar: 'نقطة النزول والركوب الرئيسية للحافلات الترددية أمام البوابة الشرقية للاستاد.',
+      info_en: 'Main shuttle drop-off & return hub directly outside Stadium East Gate 3.'
     },
     'gate-1': {
       id: 'gate-1', category: 'stadium_gate',
@@ -121,7 +135,7 @@
       pos: [-87, 14.0, -87], cam: [-56, 32, -56], pin: '',
       ar: 'برج الجامعة الأيقوني', en: 'KFUPM Water Tower',
       info_ar: 'معلم جامعة الملك فهد للبترول والمعادن ونقطة التقاء العائلات بعد الحفل.',
-      info_en: 'Iconic KFUPM landmark and post-ceremony family meeting point.'
+      info_en: 'Iconic KFUPM landmark and post-ceremony meeting point.'
     },
     'dhahran-mountain': {
       id: 'dhahran-mountain', category: 'landmark',
@@ -149,11 +163,122 @@
     }
   };
 
+  // ==================== CONFIGURABLE 54-BUS INTELLIGENT SHUTTLE SYSTEM ====================
+  // All waypoints stay strictly on modeled asphalt boulevards (z=36, x=66, z=-64, x=-72)
+  // and pull cleanly into the 3 modeled shelter bays without touching buildings/trees/mountain.
+  const BUS_SIM_CONFIG = {
+    totalBuses: 54,
+    visibleBusLimit: 15, // Distributed realistic visible low-poly models (avoid congestion)
+    cruiseSpeedUnitsPerSec: 11.5, // World units/sec along boulevard
+    approachSlowdownDist: 16.0,
+    dwellMinSec: 10,
+    dwellMaxSec: 18,
+    stations: {
+      'bus-stop-p4f': {
+        id: 'bus-stop-p4f',
+        name_ar: 'محطة حافلات موقف 59',
+        name_en: 'Parking 59 Shuttle Station',
+        dest_ar: 'الاستاد الرياضي (البوابة 3)',
+        dest_en: 'Graduation Stadium',
+        boardPos: [-74.0, 3.6, 44.9],
+        boardRotY: Math.PI * 0.25,
+        stopCoord: [-72, 0.22, 39.5],
+        loopU: 0.0
+      },
+      'bus-stop-p2': {
+        id: 'bus-stop-p2',
+        name_ar: 'محطة حافلات المواقف P2',
+        name_en: 'Parking P2 Shuttle Station',
+        dest_ar: 'الاستاد الرياضي (البوابة 3)',
+        dest_en: 'Graduation Stadium',
+        boardPos: [76.2, 3.6, 37.0],
+        boardRotY: -Math.PI * 0.5,
+        stopCoord: [69.0, 0.22, 36.0],
+        loopU: 0.28
+      },
+      'bus-stop-stadium': {
+        id: 'bus-stop-stadium',
+        name_ar: 'محطة الاستاد (البوابة 3)',
+        name_en: 'Stadium East Shuttle Hub',
+        dest_ar: 'موقف 59 والمواقف P2',
+        dest_en: 'Parking 59 & P2',
+        boardPos: [62.5, 3.6, -14.0],
+        boardRotY: Math.PI * 0.5,
+        stopCoord: [66.0, 0.22, -14.0],
+        loopU: 0.42
+      }
+    },
+    routes: [
+      {
+        id: 'BLUE',
+        count: 18,
+        accentHex: '#2563EB',
+        name_ar: 'خط الضيوف (موقف 59 ← الاستاد)',
+        name_en: 'Guest Blue Line (P59 → Stadium)',
+        dest_ar: 'الاستاد الرياضي',
+        dest_en: 'Graduation Stadium',
+        dwellSec: 14,
+        speedFactor: 1.0,
+        // Strictly on Boulevard_South (z=36), Boulevard_East (x=66), Boulevard_North (z=-64), Boulevard_West (x=-72)
+        waypoints: [
+          [-72, 0.22, 39.5], [-72, 0.22, 36], [-32, 0.22, 36], [18, 0.22, 36],
+          [66, 0.22, 36], [66, 0.22, 12], [66, 0.22, -14], [66, 0.22, -40],
+          [66, 0.22, -64], [18, 0.22, -64], [-32, 0.22, -64], [-72, 0.22, -64],
+          [-72, 0.22, -14], [-72, 0.22, 16]
+        ],
+        stops: [
+          { stationId: 'bus-stop-p4f', wpIdx: 0 },
+          { stationId: 'bus-stop-stadium', wpIdx: 6 }
+        ]
+      },
+      {
+        id: 'GREEN',
+        count: 18,
+        accentHex: '#16A34A',
+        name_ar: 'خط الخريجين (موقف 59 ← الاستاد)',
+        name_en: 'Graduate Green Line (P59 → Stadium)',
+        dest_ar: 'الاستاد الرياضي',
+        dest_en: 'Graduation Stadium',
+        dwellSec: 12,
+        speedFactor: 1.06,
+        waypoints: [
+          [-72, 0.22, 39.5], [-72, 0.22, 36], [-24, 0.22, 36], [28, 0.22, 36],
+          [66, 0.22, 36], [66, 0.22, 10], [66, 0.22, -14], [66, 0.22, -42],
+          [66, 0.22, -64], [14, 0.22, -64], [-38, 0.22, -64], [-72, 0.22, -64],
+          [-72, 0.22, -10], [-72, 0.22, 18]
+        ],
+        stops: [
+          { stationId: 'bus-stop-p4f', wpIdx: 0 },
+          { stationId: 'bus-stop-stadium', wpIdx: 6 }
+        ]
+      },
+      {
+        id: 'PINK',
+        count: 18,
+        accentHex: '#EC4899',
+        name_ar: 'خط المواقف P2 (P2 ← الاستاد)',
+        name_en: 'Parking P2 Line (P2 → Stadium)',
+        dest_ar: 'الاستاد الرياضي',
+        dest_en: 'Graduation Stadium',
+        dwellSec: 15,
+        speedFactor: 0.96,
+        // Outer loop serving Outdoor P2 shelter + Stadium East + P59
+        waypoints: [
+          [69.0, 0.22, 36.0], [66, 0.22, 36], [66, 0.22, 12], [66, 0.22, -14],
+          [66, 0.22, -42], [66, 0.22, -64], [10, 0.22, -64], [-40, 0.22, -64],
+          [-72, 0.22, -64], [-72, 0.22, -14], [-72, 0.22, 36], [-20, 0.22, 36],
+          [32, 0.22, 36]
+        ],
+        stops: [
+          { stationId: 'bus-stop-p2', wpIdx: 0 },
+          { stationId: 'bus-stop-stadium', wpIdx: 3 },
+          { stationId: 'bus-stop-p4f', wpIdx: 10 }
+        ]
+      }
+    ]
+  };
+
   // Exact 24 Graduate Seating Block centers verified from kfupm_campus_map.glb
-  // Stage LED is at X = -23.02, Z = -14.0 (facing +X).
-  // Male (Blue carpet) is front section (closest to stage: X = -14.59, -10.09, -5.59).
-  // Female (Pink carpet) is rear section (behind male: X = +2.11, +6.61, +11.11).
-  // Central Red Carpet runs along Z = -14.0.
   const SEAT_BLOCKS = {
     male: {
       CCH: { center: [-14.59, 0.85, -7.85],  blocks: ['Seats_Male_CCH_Block1', 'Seats_Male_CCH_Block2'], label: 'Label_Male_CCH' },
@@ -173,7 +298,6 @@
     }
   };
 
-  // Determine which modeled parking facility maps to a graduate profile
   function getGraduateParkingType(profile) {
     if (!profile) return 'parking-4f';
     const raw = `${profile.parking_lot || ''} ${profile.parking_ar || ''} ${profile.parking_en || ''} ${profile.gender || ''}`.toLowerCase();
@@ -183,7 +307,6 @@
     return 'parking-4f';
   }
 
-  // Exact road- and sidewalk-aligned waypoints (never pass through walls/buildings/mountain!)
   function getRouteWaypoints(routeKey, profile) {
     const gender = (profile && profile.gender === 'female') ? 'female' : 'male';
     const colCode = (profile && profile.college_code && SEAT_BLOCKS[gender][profile.college_code]) ? profile.college_code : 'CCM';
@@ -193,12 +316,8 @@
 
     if (routeKey === 'parking-drive') {
       if (isOutdoor) {
-        // South University Entrance -> Outdoor Parking P2
-        return [
-          [97, 0.35, 118], [97, 0.35, 86], [97, 0.35, 64], [97, 0.35, 52], [93, 0.35, 47]
-        ];
+        return [[97, 0.35, 118], [97, 0.35, 86], [97, 0.35, 64], [97, 0.35, 52], [93, 0.35, 47]];
       }
-      // North Mountain Entrance -> Boulevard North -> Boulevard West -> 4-Floor Parking P59
       return [
         [36, 0.35, -134], [36, 0.35, -108], [36, 0.35, -64],
         [-72, 0.35, -64], [-72, 0.35, 36], [-86, 0.35, 46], [-96, 0.35, 50]
@@ -214,12 +333,8 @@
 
     if (routeKey === 'shuttle-ride') {
       if (isOutdoor) {
-        // Bus Station 2 -> Boulevard East -> Stadium East Bus Hub
-        return [
-          [72, 0.35, 37], [66, 0.35, 36], [66, 0.35, 16], [66, 0.35, -4], [64.5, 0.35, -14]
-        ];
+        return [[72, 0.35, 37], [66, 0.35, 36], [66, 0.35, 16], [66, 0.35, -4], [64.5, 0.35, -14]];
       }
-      // Bus Station 1 -> Boulevard South -> Boulevard East -> Stadium East Bus Hub
       return [
         [-72, 0.35, 41], [-72, 0.35, 36], [-36, 0.35, 36], [10, 0.35, 36],
         [66, 0.35, 36], [66, 0.35, 10], [66, 0.35, -14], [64.5, 0.35, -14]
@@ -227,12 +342,8 @@
     }
 
     if (routeKey === 'gate-entry') {
-      // Stadium East Bus Hub -> Sidewalk -> Physically THROUGH open East Gate 3 -> Stadium interior!
-      return [
-        [62.5, 0.35, -14.0], [57.9, 0.35, -14.0], [46.0, 0.35, -14.0], [33.9, 0.35, -14.0], [22.0, 0.35, -14.0]
-      ];
+      return [[62.5, 0.35, -14.0], [57.9, 0.35, -14.0], [46.0, 0.35, -14.0], [33.9, 0.35, -14.0], [22.0, 0.35, -14.0]];
     }
-
     if (routeKey === 'gate-1-entry') {
       return [[-68, 0.35, -14], [-62.3, 0.35, -14], [-50, 0.35, -14], [-38.3, 0.35, -14], [-30, 0.35, -14]];
     }
@@ -245,7 +356,6 @@
     if (routeKey === 'gate-5-entry') {
       return [[14, 0.35, 34], [14, 0.35, 28.9], [14, 0.35, 16], [14, 0.35, 4.9], [14, 0.35, -2]];
     }
-
     if (routeKey === 'rehearsal') {
       const startPt = gender === 'female' ? [56, 0.35, -24] : [56, 0.35, -4];
       return [
@@ -254,7 +364,6 @@
         [seatInfo.center[0], 0.35, seatInfo.center[2]]
       ];
     }
-
     if (routeKey === 'find-seat') {
       return [
         [33.9, 0.35, -14.0], [20.0, 0.35, -14.0],
@@ -262,75 +371,78 @@
         [seatInfo.center[0], 0.35, seatInfo.center[2]]
       ];
     }
-
     if (routeKey === 'procession') {
-      // Official Procession: College block -> Central Red Carpet aisle -> Approach KFUPath Stage -> Stage side ramp -> Exit West Gate 1
       const zSign = gender === 'female' ? -1 : 1;
       return [
         [seatInfo.center[0], 0.35, seatInfo.center[2]],
         [seatInfo.center[0], 0.35, -14.0],
         [-17.5, 0.35, -14.0],
         [-19.8, 0.35, -14.0 + zSign * 3.8],
-        [-21.2, 0.85, -14.0], // Stage front certificate moment!
+        [-21.2, 0.85, -14.0],
         [-19.8, 0.35, -14.0 - zSign * 5.2],
         [-28.0, 0.35, -14.0 - zSign * 5.2],
         [-38.3, 0.35, -14.0]
       ];
     }
-
     return [[62.5, 0.35, -14.0], [33.9, 0.35, -14.0]];
   }
 
   // ==================== 12-STAGE FULL GRADUATION JOURNEY DEFINITION ====================
   const FULL_JOURNEY_STAGES = [
-    { id: 1,  t0: 0.00, t1: 0.09, mode: 'car',   ar: '1. دخول جامعة الملك فهد بالسيارة', en: '1. Enter KFUPM by Car',
+    { id: 1,  t0: 0.00, t1: 0.09, mode: 'car',   pathKey: 'parking-drive',
+      ar: '1. دخول جامعة الملك فهد بالسيارة', en: '1. Enter KFUPM by Car',
       desc_ar: 'تعبر سيارتك بوابة جامعة الملك فهد للبترول والمعادن الرئيسية.', desc_en: 'Drive beneath the iconic KFUPM university entrance gate.' },
-    { id: 2,  t0: 0.09, t1: 0.21, mode: 'car',   ar: '2. القيادة إلى الموقف المخصص', en: '2. Drive to Assigned Parking',
+    { id: 2,  t0: 0.09, t1: 0.21, mode: 'car',   pathKey: 'parking-drive',
+      ar: '2. القيادة إلى الموقف المخصص', en: '2. Drive to Assigned Parking',
       desc_ar: 'تتجه السيارة عبر الشوارع الداخلية نحو الموقف المخصص لك.', desc_en: 'Follow campus boulevards directly to your assigned parking facility.' },
-    { id: 3,  t0: 0.21, t1: 0.26, mode: 'exit_car', ar: '3. النزول من السيارة', en: '3. Exit the Vehicle',
+    { id: 3,  t0: 0.21, t1: 0.26, mode: 'exit_car', pathKey: 'parking-walk-to-bus',
+      ar: '3. النزول من السيارة', en: '3. Exit the Vehicle',
       desc_ar: 'يوقف الخريج سيارته ويترجل باتجاه ممر المشاة.', desc_en: 'Park safely and step out of the vehicle onto the pedestrian walkway.' },
-    { id: 4,  t0: 0.26, t1: 0.34, mode: 'walk',  ar: '4. المشي إلى محطة الحافلة', en: '4. Walk to Bus Waiting Station',
+    { id: 4,  t0: 0.26, t1: 0.34, mode: 'walk',  pathKey: 'parking-walk-to-bus',
+      ar: '4. المشي إلى محطة الحافلة', en: '4. Walk to Bus Waiting Station',
       desc_ar: 'يسير الخريج على الرصيف نحو محطة الحافلة الترددية المكيفة.', desc_en: 'Walk along the sidewalk to the glass-enclosed shuttle shelter.' },
-    { id: 5,  t0: 0.34, t1: 0.40, mode: 'wait',  ar: '5. انتظار الحافلة الترددية', en: '5. Wait for the Shuttle Bus',
+    { id: 5,  t0: 0.34, t1: 0.40, mode: 'wait',  pathKey: 'shuttle-ride',
+      ar: '5. انتظار الحافلة الترددية', en: '5. Wait for the Shuttle Bus',
       desc_ar: 'تصل الحافلة الترددية إلى المحطة وفق الجدول التشغيلي المحاكى.', desc_en: 'Wait inside the shelter as your KFUPM shuttle bus approaches.' },
-    { id: 6,  t0: 0.40, t1: 0.44, mode: 'board', ar: '6. صعود الحافلة الترددية', en: '6. Board the Shuttle Bus',
+    { id: 6,  t0: 0.40, t1: 0.44, mode: 'board', pathKey: 'shuttle-ride',
+      ar: '6. صعود الحافلة الترددية', en: '6. Board the Shuttle Bus',
       desc_ar: 'يصعد الخريج إلى الحافلة الترددية المتجهة إلى الاستاد.', desc_en: 'Board the KFUPM shuttle bus heading toward the graduation stadium.' },
-    { id: 7,  t0: 0.44, t1: 0.58, mode: 'bus',   ar: '7. رحلة الحافلة نحو الاستاد', en: '7. Travel Toward the Stadium',
+    { id: 7,  t0: 0.44, t1: 0.58, mode: 'bus',   pathKey: 'shuttle-ride',
+      ar: '7. رحلة الحافلة نحو الاستاد', en: '7. Travel Toward the Stadium',
       desc_ar: 'تنطلق الحافلة عبر شارع الجامعة الرئيسي نحو نقطة نزول الاستاد.', desc_en: 'Ride along the campus boulevard toward Stadium East Drop-Off.' },
-    { id: 8,  t0: 0.58, t1: 0.62, mode: 'exit_bus', ar: '8. النزول في محطة الاستاد', en: '8. Exit at Stadium Drop-Off',
+    { id: 8,  t0: 0.58, t1: 0.62, mode: 'exit_bus', pathKey: 'gate-entry',
+      ar: '8. النزول في محطة الاستاد', en: '8. Exit at Stadium Drop-Off',
       desc_ar: 'ينزل الخريج عند محطة الاستاد الشرقية أمام البوابة 3.', desc_en: 'Step off the shuttle at the Stadium East Bus Hub outside Gate 3.' },
-    { id: 9,  t0: 0.62, t1: 0.68, mode: 'walk',  ar: '9. التوجه لنقطة التجمع', en: '9. Walk to Gathering Area',
+    { id: 9,  t0: 0.62, t1: 0.68, mode: 'walk',  pathKey: 'gate-entry',
+      ar: '9. التوجه لنقطة التجمع', en: '9. Walk to Gathering Area',
       desc_ar: 'يتجه الخريج إلى نقطة التجمع والاصطفاف مع زملاء الكلية.', desc_en: 'Walk to the graduate gathering plaza to line up with your college.' },
-    { id: 10, t0: 0.68, t1: 0.77, mode: 'walk',  ar: '10. الدخول عبر بوابة الاستاد 3', en: '10. Enter Through Stadium Gate 3',
+    { id: 10, t0: 0.68, t1: 0.77, mode: 'walk',  pathKey: 'gate-entry',
+      ar: '10. الدخول عبر بوابة الاستاد 3', en: '10. Enter Through Stadium Gate 3',
       desc_ar: 'يعبر الخريج الممر المفتوح للبوابة الشرقية 3 إلى داخل الملعب.', desc_en: 'Walk through the open East Gate 3 passageway into the stadium interior.' },
-    { id: 11, t0: 0.77, t1: 0.87, mode: 'seat',  ar: '11. الوصول لمقعد كليتك', en: '11. Find Your College Seating Block',
+    { id: 11, t0: 0.77, t1: 0.87, mode: 'seat',  pathKey: 'find-seat',
+      ar: '11. الوصول لمقعد كليتك', en: '11. Find Your College Seating Block',
       desc_ar: 'يتجه الخريج إلى قطاع كليته المضيء ويجلس مواجهاً لمنصة KFUPath.', desc_en: 'Walk to your highlighted college seating block facing the KFUPath stage.' },
-    { id: 12, t0: 0.87, t1: 1.00, mode: 'procession', ar: '12. مسيرة التخرج إلى المنصة', en: '12. Experience the Graduation Procession',
-      desc_ar: 'تبدأ مسيرة التخرج الرسمية نحو منصة KFUPath لاستلام الشهادة والاحتفال!', desc_en: 'March in the official graduation procession to the KFUPath stage!' }
+    { id: 12, t0: 0.87, t1: 1.00, mode: 'procession', pathKey: 'procession',
+      ar: '12. مسيرة التخرج إلى المنصة', en: '12. Experience the Graduation Procession',
+      desc_ar: 'تبدأ مسيرة التخرج الرسمية نحو منصة KFUPath للاحتفال بيومك!', desc_en: 'March in the official graduation procession toward the KFUPath stage!' }
   ];
 
   // ==================== COLLISION BOXES FOR GEO-GUESSR EXPLORATION ====================
-  // Prevents walking through solid buildings, mountain, or stadium walls, while keeping ALL 5 stadium gates OPEN!
   const SOLID_BOXES = [
-    { minX: -120, maxX: -84, minZ: 35, maxZ: 67 },    // 4-Floor Parking Building
-    { minX: 52,   maxX: 132, minZ: -122, maxZ: -38 }, // Dhahran Mountain
-    { minX: -95,  maxX: -79, minZ: -95, maxZ: -79 }   // Water Tower base
+    { minX: -120, maxX: -84, minZ: 35, maxZ: 67 },
+    { minX: 52,   maxX: 132, minZ: -122, maxZ: -38 },
+    { minX: -95,  maxX: -79, minZ: -95, maxZ: -79 }
   ];
 
-  // Check if a ground-level player position (x, z) is allowed (respecting open stadium gates!)
   function isWalkablePosition(x, z) {
-    // Campus bounds
     if (x < -140 || x > 140 || z < -135 || z > 125) return false;
     for (const b of SOLID_BOXES) {
       if (x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) return false;
     }
-    // Stadium elliptical wall ring check around center (0, -14): outer rx=56, rz=37; inner rx=34, rz=21
-    const dx = x - 0;
-    const dz = z - (-14);
+    const dx = x - 0, dz = z - (-14);
     const rOuter = (dx * dx) / (55 * 55) + (dz * dz) / (36.5 * 36.5);
     const rInner = (dx * dx) / (34.5 * 34.5) + (dz * dz) / (21.5 * 21.5);
     if (rOuter < 1.0 && rInner > 1.0) {
-      // Inside stadium wall/stands shell: ONLY allow through the 5 open modeled gates!
       const inGate1 = (x < -33 && x > -64 && Math.abs(z - (-14)) < 3.6);
       const inGate2 = (z < -30 && z > -58 && Math.abs(x - 12) < 3.6);
       const inGate3 = (x > 31  && x < 60  && Math.abs(z - (-14)) < 3.6);
@@ -339,6 +451,43 @@
       if (!(inGate1 || inGate2 || inGate3 || inGate4 || inGate5)) return false;
     }
     return true;
+  }
+
+  // ==================== SHARED POLYLINE DISTANCE HELPER ====================
+  function buildRoutePolyline(waypoints) {
+    const pts = waypoints.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
+    const segLens = [];
+    const cumLens = [0];
+    let total = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      segLens.push(len);
+      total += len;
+      cumLens.push(total);
+    }
+    return { pts, segLens, cumLens, total };
+  }
+
+  function samplePolyline(poly, dist) {
+    const d = ((dist % poly.total) + poly.total) % poly.total;
+    for (let i = 0; i < poly.segLens.length; i++) {
+      if (d <= poly.cumLens[i + 1] || i === poly.segLens.length - 1) {
+        const segLen = Math.max(0.001, poly.segLens[i]);
+        const frac = (d - poly.cumLens[i]) / segLen;
+        const a = poly.pts[i];
+        const b = poly.pts[(i + 1) % poly.pts.length];
+        return {
+          x: a.x + (b.x - a.x) * frac,
+          y: a.y + (b.y - a.y) * frac,
+          z: a.z + (b.z - a.z) * frac,
+          dx: (b.x - a.x) / segLen,
+          dz: (b.z - a.z) / segLen
+        };
+      }
+    }
+    return { x: poly.pts[0].x, y: poly.pts[0].y, z: poly.pts[0].z, dx: 1, dz: 0 };
   }
 
   // ==================== SINGLETON SHARED ENGINE ====================
@@ -357,10 +506,11 @@
       this.clock = null;
       this.rafId = null;
 
-      // Orbit / camera state
-      this.camMode = 'orbit';
+      // Explicit Camera Controller State
+      this.camMode = CAM_STATE.FREE_EXPLORATION;
       this.manualControlsEnabled = true;
-      this._pendingSim = null; // 'orbit' | 'topdown' | 'follow' | 'fpv-seat' | 'explore'
+      this._pendingSim = null;
+      this._pendingTimeouts = [];
       this.orbitYaw = 0.62;
       this.orbitPitch = 0.54;
       this.orbitDist = 78;
@@ -382,19 +532,29 @@
       this.chevrons = [];
       this.pulseRing = null;
       this.highlightMesh = null;
+      this.busTrackRing = null;
       this.carMesh = null;
-      this.fleetInstanced = null;
-      this.fleetData = [];
+
+      // 54-Bus Intelligent Shared-Clock Shuttle Fleet
       this.simClockSec = 0;
+      this.busRoutes = {};
+      this.fleetData = [];
+      this.visibleBusModels = [];
+      this.stationBoards = {};
+      this.trackedBusId = null;
+      this._lastBoardUpdateSec = -10;
+      this._busSharedAssets = null;
 
       // Simulation playback state
       this.sim = {
         active: false,
-        type: null, // 'parking-drive' | 'shuttle-ride' | 'gate-entry' | 'rehearsal' | 'find-seat' | 'procession' | 'full-journey'
+        type: null,
         playing: false,
         t: 0,
         speed: 1.0,
         stageIdx: 0,
+        lastPathStageIdx: -1,
+        seatsHighlighted: false,
         onUpdate: null,
         onComplete: null,
         curves: null
@@ -411,6 +571,8 @@
 
       // Callbacks & UI hooks
       this.onSelectLandmark = null;
+      this.onSelectBusStation = null;
+      this.onBusTrackChange = null;
       this.onLoadProgress = null;
       this.onLoadComplete = null;
       this.onLoadFail = null;
@@ -419,11 +581,263 @@
       this.langFn = () => (document.documentElement.lang === 'en' ? 'en' : 'ar');
       this.walkPhase = 0;
       this.wheelAngle = 0;
+
+      // Initialize the 54-bus logical simulation immediately so Guest & Graduate views
+      // can read deterministic live countdowns even before Three.js/GLB loads!
+      this._init54BusLogic();
+      this._startLogicClock();
     }
 
     setLangProvider(fn) { this.langFn = fn; }
     isAr() { return this.langFn() !== 'en'; }
 
+    // Pure-JS 1-second background heartbeat so the 54-bus simulation stays alive
+    // even when WebGL is not yet initialized (e.g., Guest page before 3D launch)
+    _startLogicClock() {
+      if (this._logicTimer) return;
+      let lastMs = Date.now();
+      this._logicTimer = setInterval(() => {
+        const now = Date.now();
+        const dt = Math.min(1.5, (now - lastMs) / 1000);
+        lastMs = now;
+        if (!this.initialized || !this.hostEl || this.hostEl.offsetParent === null) {
+          this.simClockSec += dt;
+          this._step54BusLogic(dt);
+        }
+      }, 500);
+    }
+
+    _clearPendingTimeouts() {
+      while (this._pendingTimeouts.length) {
+        clearTimeout(this._pendingTimeouts.pop());
+      }
+    }
+
+    // ==================== 54-BUS INTELLIGENT SIMULATION LOGIC ====================
+    _init54BusLogic() {
+      this.busRoutes = {};
+      this.fleetData = [];
+      let busSeq = 1;
+
+      for (const rCfg of BUS_SIM_CONFIG.routes) {
+        const poly = buildRoutePolyline(rCfg.waypoints);
+        const stopDists = rCfg.stops.map((st) => ({
+          stationId: st.stationId,
+          dist: poly.cumLens[st.wpIdx] || 0
+        }));
+        const routeObj = {
+          ...rCfg,
+          poly,
+          stopDists
+        };
+        this.busRoutes[rCfg.id] = routeObj;
+
+        // Stagger buses evenly along the route + stagger initial dwell so buses never bunch up
+        const count = rCfg.count;
+        const speed = BUS_SIM_CONFIG.cruiseSpeedUnitsPerSec * rCfg.speedFactor;
+        const totalCycleDist = poly.total;
+        for (let k = 0; k < count && busSeq <= BUS_SIM_CONFIG.totalBuses; k++) {
+          const busId = `BUS ${String(busSeq).padStart(3, '0')}`;
+          const startDist = ((k + (busSeq % 3) * 0.11) / count) * totalCycleDist;
+          const dwellSec = Math.max(
+            BUS_SIM_CONFIG.dwellMinSec,
+            Math.min(BUS_SIM_CONFIG.dwellMaxSec, rCfg.dwellSec + (k % 5) - 2)
+          );
+          const sample = samplePolyline(poly, startDist);
+          this.fleetData.push({
+            index: busSeq - 1,
+            busId,
+            routeId: rCfg.id,
+            accentHex: rCfg.accentHex,
+            routeNameAr: rCfg.name_ar,
+            routeNameEn: rCfg.name_en,
+            destAr: rCfg.dest_ar,
+            destEn: rCfg.dest_en,
+            dist: startDist,
+            baseSpeed: speed,
+            currentSpeed: speed,
+            dwellSec,
+            dwellRemaining: 0,
+            state: 'driving', // 'driving' | 'approaching' | 'waiting' | 'boarding' | 'departing'
+            atStationId: null,
+            lastDepartedStationId: null,
+            nextStationId: stopDists[0].stationId,
+            etaToNextSec: 30,
+            doorsOpen: 0,
+            x: sample.x,
+            y: sample.y,
+            z: sample.z,
+            heading: Math.atan2(sample.dx, sample.dz),
+            wheelAngle: 0,
+            visibleModel: null
+          });
+          busSeq++;
+        }
+      }
+      this._step54BusLogic(0.016);
+    }
+
+    _step54BusLogic(dt) {
+      const slowDist = BUS_SIM_CONFIG.approachSlowdownDist;
+      for (let i = 0; i < this.fleetData.length; i++) {
+        const b = this.fleetData[i];
+        const rt = this.busRoutes[b.routeId];
+        if (!rt) continue;
+        const total = rt.poly.total;
+
+        if (b.dwellRemaining > 0) {
+          // Bus is stopped at station: Waiting -> Boarding -> Departing
+          b.dwellRemaining = Math.max(0, b.dwellRemaining - dt);
+          b.currentSpeed = 0;
+          const elapsed = b.dwellSec - b.dwellRemaining;
+          if (elapsed < 2.0) {
+            b.state = 'waiting';
+            b.doorsOpen = Math.min(1, elapsed / 1.5);
+          } else if (b.dwellRemaining > 2.2) {
+            b.state = 'boarding';
+            b.doorsOpen = 1;
+          } else {
+            b.state = 'departing';
+            b.doorsOpen = Math.max(0, b.dwellRemaining / 2.2);
+          }
+          if (b.dwellRemaining <= 0) {
+            b.lastDepartedStationId = b.atStationId;
+            b.atStationId = null;
+            b.state = 'driving';
+            b.doorsOpen = 0;
+            // Nudge forward slightly past stop trigger zone
+            b.dist = (b.dist + 1.8) % total;
+          }
+        } else {
+          // Find nearest upcoming stop along route
+          let bestStop = rt.stopDists[0];
+          let minAhead = total;
+          for (const st of rt.stopDists) {
+            const ahead = (st.dist - b.dist + total) % total;
+            if (ahead > 0.5 && ahead < minAhead) {
+              minAhead = ahead;
+              bestStop = st;
+            }
+          }
+          b.nextStationId = bestStop.stationId;
+
+          // Smooth deceleration when approaching a station
+          let speedMult = 1.0;
+          if (minAhead < slowDist) {
+            b.state = 'approaching';
+            speedMult = Math.max(0.24, minAhead / slowDist);
+          } else {
+            b.state = 'driving';
+          }
+
+          b.currentSpeed = b.baseSpeed * speedMult;
+          const stepDist = b.currentSpeed * dt;
+
+          if (minAhead <= stepDist + 0.9 && bestStop.stationId !== b.lastDepartedStationId) {
+            // Arrived at station! Stop smoothly at the boarding bay
+            b.dist = bestStop.dist;
+            b.atStationId = bestStop.stationId;
+            b.dwellRemaining = b.dwellSec;
+            b.currentSpeed = 0;
+            b.state = 'waiting';
+            b.doorsOpen = 0.2;
+          } else {
+            b.dist = (b.dist + stepDist) % total;
+            if (minAhead > 8.0) b.lastDepartedStationId = null;
+          }
+
+          const s = samplePolyline(rt.poly, b.dist);
+          b.x = s.x; b.y = s.y; b.z = s.z;
+          b.heading = Math.atan2(s.dx, s.dz);
+          b.wheelAngle += stepDist * 1.4;
+          b.etaToNextSec = Math.max(0, Math.round(minAhead / b.baseSpeed));
+        }
+      }
+    }
+
+    // Calculate deterministic live arrivals for any bus shelter from actual bus distance, speed & dwell times
+    getStationArrivals(stationId, limit = 3) {
+      const stInfo = BUS_SIM_CONFIG.stations[stationId] || BUS_SIM_CONFIG.stations['bus-stop-p4f'];
+      const results = [];
+
+      for (const b of this.fleetData) {
+        const rt = this.busRoutes[b.routeId];
+        if (!rt) continue;
+        const targetStop = rt.stopDists.find((s) => s.stationId === stInfo.id);
+        if (!targetStop) continue;
+
+        let etaSec = 0;
+        let arrived = false;
+        if (b.atStationId === stInfo.id) {
+          etaSec = 0;
+          arrived = true;
+        } else {
+          const total = rt.poly.total;
+          const distAhead = (targetStop.dist - b.dist + total) % total;
+          // Count intermediate stops between current dist and targetStop for accurate dwell time
+          let interDwell = 0;
+          for (const inter of rt.stopDists) {
+            if (inter.stationId === stInfo.id) continue;
+            const dInter = (inter.dist - b.dist + total) % total;
+            if (dInter > 1.0 && dInter < distAhead) {
+              interDwell += b.dwellSec;
+            }
+          }
+          etaSec = Math.max(1, Math.round(b.dwellRemaining + (distAhead / b.baseSpeed) + interDwell));
+        }
+
+        results.push({
+          busId: b.busId,
+          routeId: b.routeId,
+          accentHex: b.accentHex,
+          routeNameAr: b.routeNameAr,
+          routeNameEn: b.routeNameEn,
+          destAr: stInfo.dest_ar,
+          destEn: stInfo.dest_en,
+          state: b.state,
+          arrived,
+          etaSec,
+          dwellRemaining: Math.ceil(b.dwellRemaining)
+        });
+      }
+
+      results.sort((a, b) => a.etaSec - b.etaSec);
+      return {
+        stationId: stInfo.id,
+        name_ar: stInfo.name_ar,
+        name_en: stInfo.name_en,
+        dest_ar: stInfo.dest_ar,
+        dest_en: stInfo.dest_en,
+        arrivals: results.slice(0, limit),
+        totalActiveFleet: this.fleetData.length,
+        simulated: true
+      };
+    }
+
+    getSimulatedBusSchedule(profile) {
+      const stationId = getGraduateParkingType(profile) === 'parking-outdoor' ? 'bus-stop-p2' : 'bus-stop-p4f';
+      const data = this.getStationArrivals(stationId, 6);
+      return data.arrivals.map((a) => ({
+        busId: a.busId,
+        routeId: a.routeId,
+        color: a.accentHex,
+        name_ar: a.routeNameAr,
+        name_en: a.routeNameEn,
+        etaSec: a.etaSec,
+        etaMin: Math.max(1, Math.ceil(a.etaSec / 60)),
+        arrived: a.arrived,
+        state: a.state,
+        pickup_ar: data.name_ar,
+        pickup_en: data.name_en,
+        dropoff_ar: data.dest_ar,
+        dropoff_en: data.dest_en
+      }));
+    }
+
+    getAllBuses() { return this.fleetData; }
+    getBusById(busId) { return this.fleetData.find((b) => b.busId === busId) || null; }
+
+    // ==================== THREE.JS CORE INITIALIZATION ====================
     initCore() {
       if (this.initialized) return true;
       if (!global.THREE || !global.THREE.GLTFLoader) return false;
@@ -442,7 +856,7 @@
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x071a11);
-      this.scene.fog = new THREE.FogExp2(0x071a11, 0.0022);
+      this.scene.fog = new THREE.FogExp2(0x071a11, 0.0020);
 
       this.camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.25, 650);
       this.camTarget = new THREE.Vector3(0, 2, -14);
@@ -451,7 +865,6 @@
       this.camera.position.copy(this.desiredCam);
       this.explorePos = new THREE.Vector3(62.5, 1.7, -14.0);
 
-      // Rich daylight/twilight KFUPM campus lighting
       this.scene.add(new THREE.HemisphereLight(0xeefcf4, 0x1a2e22, 0.95));
       const sun = new THREE.DirectionalLight(0xfff6e5, 1.35);
       sun.position.set(75, 110, 65);
@@ -470,12 +883,10 @@
       stadiumFill.position.set(0, 22, -14);
       this.scene.add(stadiumFill);
 
-      // Runtime navigation route group (HIDDEN BY DEFAULT!)
       this.navGroup = new THREE.Group();
       this.navGroup.visible = false;
       this.scene.add(this.navGroup);
 
-      // Pulsing destination marker ring
       this.pulseRing = new THREE.Mesh(
         new THREE.RingGeometry(1.6, 2.5, 32),
         new THREE.MeshBasicMaterial({ color: 0xa3f038, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
@@ -484,7 +895,6 @@
       this.pulseRing.visible = false;
       this.scene.add(this.pulseRing);
 
-      // Selection highlight beacon ring
       this.highlightMesh = new THREE.Mesh(
         new THREE.RingGeometry(3.2, 4.4, 36),
         new THREE.MeshBasicMaterial({ color: 0xc0ff66, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
@@ -493,13 +903,21 @@
       this.highlightMesh.visible = false;
       this.scene.add(this.highlightMesh);
 
-      // Stylized Graduate Car for University Entrance -> Parking animation
+      this.busTrackRing = new THREE.Mesh(
+        new THREE.RingGeometry(3.0, 3.85, 32),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+      );
+      this.busTrackRing.rotation.x = -Math.PI / 2;
+      this.busTrackRing.visible = false;
+      this.scene.add(this.busTrackRing);
+
       this.carMesh = this._buildGraduateCar();
       this.carMesh.visible = false;
       this.scene.add(this.carMesh);
 
-      // 54-Bus Shared-Clock Fleet via InstancedMesh (lightweight, smooth 60fps!)
-      this._build54BusFleet();
+      // Build realistic low-poly KFUPM shuttle bus models (shared geometry & materials) + 3D station boards
+      this._buildRealisticShuttleModels();
+      this._buildStationArrivalBoards();
 
       this.clock = new THREE.Clock();
       this._wireControls();
@@ -534,87 +952,292 @@
       return g;
     }
 
-    _build54BusFleet() {
-      // 54 buses running continuously on the campus boulevard ring using shared simulation clock
-      const busGeo = new THREE.BoxGeometry(2.1, 1.9, 5.2);
-      const busMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.15 });
-      const inst = new THREE.InstancedMesh(busGeo, busMat, 54);
-      inst.castShadow = false;
-      inst.receiveShadow = true;
+    // Realistic Low-Poly KFUPM Shuttle Bus (shared geometries/materials for 60fps performance)
+    _ensureBusSharedAssets() {
+      if (this._busSharedAssets) return this._busSharedAssets;
+      const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.30, 12);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const hubGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.33, 8);
+      hubGeo.rotateZ(Math.PI / 2);
 
-      // Campus perimeter boulevard loop (South -> East -> North -> West)
-      this.fleetCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-72, 1.15, 36),
-        new THREE.Vector3(0,   1.15, 36),
-        new THREE.Vector3(66,  1.15, 36),
-        new THREE.Vector3(66,  1.15, -14),
-        new THREE.Vector3(66,  1.15, -64),
-        new THREE.Vector3(0,   1.15, -64),
-        new THREE.Vector3(-72, 1.15, -64),
-        new THREE.Vector3(-72, 1.15, -14)
-      ], true);
+      this._busSharedAssets = {
+        lowerBodyGeo: new THREE.BoxGeometry(2.35, 1.15, 6.6),
+        upperBodyGeo: new THREE.BoxGeometry(2.30, 1.10, 6.4),
+        stripeGeo: new THREE.BoxGeometry(2.39, 0.32, 6.64),
+        roofAcGeo: new THREE.BoxGeometry(1.45, 0.26, 2.6),
+        sideWinGeo: new THREE.BoxGeometry(2.34, 0.72, 4.65),
+        windshieldGeo: new THREE.BoxGeometry(2.12, 0.86, 0.12),
+        doorGeo: new THREE.BoxGeometry(0.10, 1.62, 1.08),
+        lightGeo: new THREE.BoxGeometry(0.38, 0.20, 0.10),
+        signGeo: new THREE.PlaneGeometry(1.75, 0.36),
+        roofNumGeo: new THREE.PlaneGeometry(1.85, 0.62),
+        wheelGeo,
+        hubGeo,
+        whiteMat: new THREE.MeshStandardMaterial({ color: 0xf4f7f5, roughness: 0.35, metalness: 0.08 }),
+        greenMat: new THREE.MeshStandardMaterial({ color: 0x0b6b3a, roughness: 0.38, metalness: 0.12 }),
+        limeMat: new THREE.MeshStandardMaterial({ color: 0xa3f038, roughness: 0.35, metalness: 0.1 }),
+        glassMat: new THREE.MeshStandardMaterial({ color: 0x0d1f2d, roughness: 0.12, metalness: 0.65 }),
+        doorMat: new THREE.MeshStandardMaterial({ color: 0x164e34, roughness: 0.28, metalness: 0.3 }),
+        tireMat: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 }),
+        hubMat: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.6 }),
+        headlightMat: new THREE.MeshBasicMaterial({ color: 0xfff7cc }),
+        taillightMat: new THREE.MeshBasicMaterial({ color: 0xef4444 })
+      };
+      return this._busSharedAssets;
+    }
 
-      const routeColors = [
-        { id: 'BLUE',   count: 14, hex: 0x2563eb, name_ar: 'العوائل (الأزرق)', name_en: 'Guests Blue' },
-        { id: 'GREEN',  count: 12, hex: 0x22c55e, name_ar: 'الطلاب (الأخضر)', name_en: 'Male Green' },
-        { id: 'PINK',   count: 10, hex: 0xec4899, name_ar: 'الطالبات (الوردي)', name_en: 'Female Pink' },
-        { id: 'ORANGE', count: 8,  hex: 0xf97316, name_ar: 'مواقف 303 (البرتقالي)', name_en: 'Lot 303 Orange' },
-        { id: 'PURPLE', count: 6,  hex: 0x9333ea, name_ar: 'القنصلية (البنفسجي)', name_en: 'Consulate Purple' },
-        { id: 'BROWN',  count: 4,  hex: 0xb45309, name_ar: 'الضيوف VIP (البني)', name_en: 'VIP Brown' }
-      ];
+    _makeBusIdTexture(busId, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#062013';
+      ctx.fillRect(0, 0, 256, 64);
+      ctx.fillStyle = accentHex || '#A3F038';
+      ctx.fillRect(0, 0, 20, 64);
+      ctx.fillStyle = '#E8FFBE';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(busId, 138, 34);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
 
-      this.fleetData = [];
-      let idx = 0;
-      const col = new THREE.Color();
-      for (const rt of routeColors) {
-        col.setHex(rt.hex);
-        for (let k = 0; k < rt.count && idx < 54; k++) {
-          inst.setColorAt(idx, col);
-          this.fleetData.push({
-            busId: `${rt.id}-${String(k + 1).padStart(2, '0')}`,
-            routeId: rt.id,
-            colorHex: '#' + rt.hex.toString(16).padStart(6, '0'),
-            name_ar: rt.name_ar,
-            name_en: rt.name_en,
-            offset: (idx / 54),
-            speed: 0.011 + (idx % 3) * 0.0012
-          });
-          idx++;
+    _createSingleBusMesh(busRecord) {
+      const a = this._ensureBusSharedAssets();
+      const g = new THREE.Group();
+      g.userData.busId = busRecord.busId;
+
+      const lower = new THREE.Mesh(a.lowerBodyGeo, a.whiteMat);
+      lower.position.y = 0.96;
+      lower.castShadow = true;
+      lower.receiveShadow = true;
+      g.add(lower);
+
+      const upper = new THREE.Mesh(a.upperBodyGeo, a.whiteMat);
+      upper.position.y = 2.02;
+      upper.castShadow = true;
+      g.add(upper);
+
+      // KFUPM green livery stripe + lime trim
+      const stripe = new THREE.Mesh(a.stripeGeo, a.greenMat);
+      stripe.position.y = 1.24;
+      g.add(stripe);
+
+      // Tinted side windows & front/rear windshields
+      const sideWin = new THREE.Mesh(a.sideWinGeo, a.glassMat);
+      sideWin.position.set(0, 1.98, -0.35);
+      g.add(sideWin);
+
+      const frontWin = new THREE.Mesh(a.windshieldGeo, a.glassMat);
+      frontWin.position.set(0, 1.95, 3.22);
+      g.add(frontWin);
+
+      const rearWin = new THREE.Mesh(a.windshieldGeo, a.glassMat);
+      rearWin.position.set(0, 1.98, -3.22);
+      g.add(rearWin);
+
+      // Roof AC unit
+      const ac = new THREE.Mesh(a.roofAcGeo, a.greenMat);
+      ac.position.set(0, 2.68, -0.3);
+      g.add(ac);
+
+      // Sliding right-side passenger door (animates open when boarding!)
+      const door = new THREE.Mesh(a.doorGeo, a.doorMat);
+      door.position.set(1.18, 1.28, 2.05);
+      g.add(door);
+
+      // Headlights & Taillights
+      [-0.78, 0.78].forEach((x) => {
+        const hl = new THREE.Mesh(a.lightGeo, a.headlightMat);
+        hl.position.set(x, 0.76, 3.31);
+        g.add(hl);
+        const tl = new THREE.Mesh(a.lightGeo, a.taillightMat);
+        tl.position.set(x, 0.78, -3.31);
+        g.add(tl);
+      });
+
+      // 4 Wheels + Hubs
+      const wheels = [];
+      [[-1.12, 0.46, 2.05], [1.12, 0.46, 2.05], [-1.12, 0.46, -2.05], [1.12, 0.46, -2.05]].forEach(([x, y, z]) => {
+        const wg = new THREE.Group();
+        wg.position.set(x, y, z);
+        wg.add(new THREE.Mesh(a.wheelGeo, a.tireMat));
+        wg.add(new THREE.Mesh(a.hubGeo, a.hubMat));
+        g.add(wg);
+        wheels.push(wg);
+      });
+
+      // Front LED destination plate & roof ID plate
+      const idTex = this._makeBusIdTexture(busRecord.busId, busRecord.accentHex);
+      const idMat = new THREE.MeshBasicMaterial({ map: idTex });
+      const frontSign = new THREE.Mesh(a.signGeo, idMat);
+      frontSign.position.set(0, 2.44, 3.24);
+      g.add(frontSign);
+
+      const roofSign = new THREE.Mesh(a.roofNumGeo, idMat);
+      roofSign.rotation.x = -Math.PI / 2;
+      roofSign.position.set(0, 2.83, 1.55);
+      g.add(roofSign);
+
+      return { group: g, door, wheels, idMat, idTex, boundBusId: busRecord.busId };
+    }
+
+    _buildRealisticShuttleModels() {
+      this.fleetGroup = new THREE.Group();
+      this.fleetGroup.name = 'KFUPath_54Bus_Fleet';
+      this.scene.add(this.fleetGroup);
+
+      // Distribute visible realistic low-poly models evenly across all 3 routes (15 buses total)
+      const stride = Math.max(1, Math.floor(this.fleetData.length / BUS_SIM_CONFIG.visibleBusLimit));
+      this.visibleBusModels = [];
+      for (let i = 0; i < this.fleetData.length && this.visibleBusModels.length < BUS_SIM_CONFIG.visibleBusLimit; i += stride) {
+        const rec = this.fleetData[i];
+        const model = this._createSingleBusMesh(rec);
+        this.fleetGroup.add(model.group);
+        this.visibleBusModels.push({ busIndex: i, model });
+      }
+    }
+
+    // 3D Digital Arrival Boards at the 3 modeled Bus Waiting Shelters
+    _buildStationArrivalBoards() {
+      this.stationBoards = {};
+      const frameGeo = new THREE.BoxGeometry(3.4, 1.65, 0.16);
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0a291a, roughness: 0.4, metalness: 0.35 });
+      const poleGeo = new THREE.CylinderGeometry(0.11, 0.11, 3.6, 8);
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.5 });
+
+      Object.values(BUS_SIM_CONFIG.stations).forEach((st) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 384; canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+
+        const grp = new THREE.Group();
+        grp.position.set(st.boardPos[0], st.boardPos[1], st.boardPos[2]);
+        grp.rotation.y = st.boardRotY;
+        grp.userData.stationId = st.id;
+
+        const pole = new THREE.Mesh(poleGeo, poleMat);
+        pole.position.set(0, -1.8, 0);
+        grp.add(pole);
+
+        const frame = new THREE.Mesh(frameGeo, frameMat);
+        grp.add(frame);
+
+        const screenMat = new THREE.MeshBasicMaterial({ map: tex });
+        const front = new THREE.Mesh(new THREE.PlaneGeometry(3.16, 1.44), screenMat);
+        front.position.z = 0.09;
+        grp.add(front);
+        const back = new THREE.Mesh(new THREE.PlaneGeometry(3.16, 1.44), screenMat);
+        back.rotation.y = Math.PI;
+        back.position.z = -0.09;
+        grp.add(back);
+
+        this.scene.add(grp);
+        this.stationBoards[st.id] = { grp, canvas, ctx, tex };
+      });
+      this._updateStationBoards();
+    }
+
+    _updateStationBoards() {
+      const ar = this.isAr();
+      Object.entries(this.stationBoards).forEach(([stationId, b]) => {
+        const info = this.getStationArrivals(stationId, 1);
+        const next = info.arrivals[0];
+        const ctx = b.ctx;
+        ctx.fillStyle = '#04140c';
+        ctx.fillRect(0, 0, 384, 192);
+        ctx.strokeStyle = '#a3f038';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, 376, 184);
+
+        ctx.fillStyle = '#86efac';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ar ? info.name_ar : info.name_en, 192, 36);
+
+        if (next) {
+          ctx.fillStyle = '#a3f038';
+          ctx.font = 'bold 46px sans-serif';
+          ctx.fillText(next.busId, 192, 96);
+
+          const m = Math.floor(next.etaSec / 60);
+          const s = next.etaSec % 60;
+          const etaStr = next.arrived
+            ? (ar ? 'وصلت الحافلة' : 'BUS ARRIVED')
+            : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+          ctx.fillStyle = next.arrived ? '#38bdf8' : '#ffffff';
+          ctx.font = 'bold 34px sans-serif';
+          ctx.fillText(etaStr, 192, 144);
+
+          ctx.fillStyle = '#9ca3af';
+          ctx.font = '16px sans-serif';
+          ctx.fillText((ar ? 'إلى: ' : 'To: ') + (ar ? info.dest_ar : info.dest_en), 192, 175);
+        }
+        b.tex.needsUpdate = true;
+      });
+    }
+
+    _syncVisibleBusModels() {
+      // Ensure any tracked bus is always bound to a visible 3D bus mesh
+      if (this.trackedBusId) {
+        const trackedRec = this.getBusById(this.trackedBusId);
+        if (trackedRec && !this.visibleBusModels.some((v) => v.busIndex === trackedRec.index)) {
+          const slot = this.visibleBusModels[0];
+          if (slot) {
+            slot.busIndex = trackedRec.index;
+            slot.model.group.userData.busId = trackedRec.busId;
+            const newTex = this._makeBusIdTexture(trackedRec.busId, trackedRec.accentHex);
+            if (slot.model.idTex) slot.model.idTex.dispose();
+            slot.model.idTex = newTex;
+            slot.model.idMat.map = newTex;
+            slot.model.idMat.needsUpdate = true;
+          }
         }
       }
-      // V9 Req #20: Keep campus roads clean — do NOT render placeholder colored bus blocks on streets.
-      // Preserve this.fleetData & shared simulation clock for Station 7 live schedules & future use.
-      this.fleetInstanced = null;
+
+      for (const slot of this.visibleBusModels) {
+        const b = this.fleetData[slot.busIndex];
+        if (!b) continue;
+        slot.model.group.position.set(b.x, b.y, b.z);
+        slot.model.group.rotation.y = b.heading;
+        // Animate sliding passenger door when boarding
+        slot.model.door.position.z = 2.05 - b.doorsOpen * 0.85;
+        slot.model.door.position.x = 1.18 + b.doorsOpen * 0.08;
+        for (const w of slot.model.wheels) {
+          w.rotation.x = b.wheelAngle;
+        }
+      }
     }
 
-    getSimulatedBusSchedule(profile) {
-      // Shared simulation clock -> deterministic live countdowns for Station 7
-      const prefRoute = profile && profile.gender === 'female' ? 'PINK' : 'GREEN';
-      const matching = this.fleetData.filter((b) => b.routeId === prefRoute || b.routeId === 'BLUE').slice(0, 6);
-      const tNow = this.simClockSec;
-      const list = matching.map((b) => {
-        // Stadium East stop is roughly u = 0.38 along fleetCurve
-        const u = (b.offset + tNow * b.speed) % 1.0;
-        let distU = (0.38 - u + 1.0) % 1.0;
-        const etaSec = Math.max(12, Math.round(distU / b.speed));
-        return {
-          busId: b.busId,
-          routeId: b.routeId,
-          color: b.colorHex,
-          name_ar: b.name_ar,
-          name_en: b.name_en,
-          etaSec,
-          etaMin: Math.max(1, Math.ceil(etaSec / 60)),
-          pickup_ar: b.routeId === 'PINK' ? 'محطة 2 (المواقف P2)' : 'محطة 1 (مبنى 59)',
-          pickup_en: b.routeId === 'PINK' ? 'Shelter 2 (Outdoor P2)' : 'Shelter 1 (4F Parking)',
-          dropoff_ar: 'محطة الاستاد الشرقية (البوابة 3)',
-          dropoff_en: 'Stadium East Hub (Gate 3)'
-        };
-      });
-      list.sort((a, b) => a.etaSec - b.etaSec);
-      return list;
+    // ==================== TRACK SPECIFIC BUS ON 3D MAP ====================
+    trackBus(busId) {
+      const b = this.getBusById(busId);
+      if (!b) return false;
+      this.trackedBusId = b.busId;
+      this.camMode = CAM_STATE.BUS_TRACK;
+      this._syncVisibleBusModels();
+      if (this.busTrackRing) {
+        this.busTrackRing.position.set(b.x, 0.42, b.z);
+        this.busTrackRing.visible = true;
+      }
+      if (this.onBusTrackChange) this.onBusTrackChange(b);
+      return true;
     }
 
+    stopTrackingBus() {
+      this.trackedBusId = null;
+      if (this.busTrackRing) this.busTrackRing.visible = false;
+      if (this.camMode === CAM_STATE.BUS_TRACK) {
+        this.camMode = CAM_STATE.FREE_EXPLORATION;
+      }
+      if (this.onBusTrackChange) this.onBusTrackChange(null);
+    }
+
+    // ==================== LOAD BLENDER GLB ====================
     loadGLB() {
       if (this.loading || this.loaded) return;
       this.loading = true;
@@ -625,12 +1248,11 @@
           this.glbRoot = gltf.scene;
           this.glbRoot.traverse((obj) => {
             if (obj.name && obj.name.startsWith('NavRoute_')) {
-              obj.visible = false; // Navigation paths hidden by default!
+              obj.visible = false;
             }
             if (obj.isMesh) {
               obj.castShadow = true;
               obj.receiveShadow = true;
-              // Index 24 college seating blocks for Station 9 highlighting & dimming
               if (obj.name && obj.name.startsWith('Seats_')) {
                 this.rig.seatMeshes[obj.name] = obj;
                 this.rig.origMats.set(obj.name, obj.material);
@@ -639,13 +1261,11 @@
           });
           this.scene.add(this.glbRoot);
 
-          // Setup AnimationMixer if GLB contains animation clips
           if (gltf.animations && gltf.animations.length > 0) {
             this.mixer = new THREE.AnimationMixer(this.glbRoot);
             gltf.animations.forEach((clip) => this.mixer.clipAction(clip).play());
           }
 
-          // Bind character & shuttle bus nodes
           this.rig.charRoot  = this.glbRoot.getObjectByName('Graduate_Character');
           this.rig.charTorso = this.glbRoot.getObjectByName('Char_Torso');
           this.rig.charHead  = this.glbRoot.getObjectByName('Char_Head');
@@ -683,7 +1303,9 @@
       if (!containerEl) return false;
       if (!this.initCore()) return false;
       this.stopSimulation();
+      this.stopTrackingBus();
       this._pendingSim = null;
+      this._clearPendingTimeouts();
       this.manualControlsEnabled = (opts.manualControls !== false);
       if (this._resizeObserver) {
         this._resizeObserver.disconnect();
@@ -703,10 +1325,11 @@
         this._resizeObserver.observe(containerEl);
       }
 
-      // Attach floating labels layer with optional station-specific filter
       this.labelsContainer = opts.labelsEl || null;
       this._rebuildLabels(opts.showLabels !== false, opts.visibleLandmarks || null);
       this.onSelectLandmark = opts.onSelectLandmark || null;
+      this.onSelectBusStation = opts.onSelectBusStation || null;
+      this.onBusTrackChange = opts.onBusTrackChange || null;
       this.onLoadProgress = opts.onLoadProgress || null;
       this.onLoadComplete = opts.onLoadComplete || null;
       this.onLoadFail = opts.onLoadFail || null;
@@ -736,24 +1359,29 @@
       if (!visible) return;
       const keyIds = Array.isArray(allowedIds) && allowedIds.length ? allowedIds : [
         'univ-entrance-mountain', 'univ-entrance-parking', 'parking-4f', 'parking-outdoor',
-        'bus-stop-stadium', 'gate-3', 'stadium-b36', 'water-tower'
+        'bus-stop-p4f', 'bus-stop-p2', 'bus-stop-stadium', 'gate-3', 'stadium-b36', 'water-tower'
       ];
       keyIds.forEach((id) => {
         const lm = LANDMARKS[id];
         if (!lm) return;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'map-3d-pin';
+        btn.className = 'map-3d-pin' + (lm.category === 'bus_shelter' ? ' map-3d-pin-bus' : '');
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (this.camMode === CAM_STATE.CINEMATIC_FOLLOW) return;
           this.showLandmark(id);
         });
         this.labelsContainer.appendChild(btn);
-        this.pinEls.push({ lm, el: btn, vec: new THREE.Vector3(lm.pos[0], lm.pos[1] + 2.5, lm.pos[2]) });
+        this.pinEls.push({ lm, el: btn, vec: new THREE.Vector3(lm.pos[0], lm.pos[1] + 2.6, lm.pos[2]) });
       });
     }
 
-    // ==================== CAMERA ACTIONS ====================
+    // ==================== CAMERA CONTROLLER ACTIONS ====================
+    isCinematicLocked() {
+      return this.camMode === CAM_STATE.CINEMATIC_FOLLOW;
+    }
+
     applyOrbitCam() {
       const cp = Math.max(0.14, Math.min(1.48, this.orbitPitch));
       this.desiredCam.set(
@@ -764,7 +1392,9 @@
     }
 
     flyTo(tx, ty, tz, cx, cy, cz, instant = false) {
-      this.camMode = 'orbit';
+      if (this.isCinematicLocked()) return;
+      this.stopTrackingBus();
+      this.camMode = CAM_STATE.DESTINATION_FOCUS;
       this.desiredTarget.set(tx, ty, tz);
       this.desiredCam.set(cx, cy, cz);
       if (instant && this.camera && this.camTarget) {
@@ -779,7 +1409,9 @@
     }
 
     setTopDownView() {
-      this.camMode = 'topdown';
+      if (this.isCinematicLocked()) return;
+      this.stopTrackingBus();
+      this.camMode = CAM_STATE.FREE_EXPLORATION;
       this.desiredTarget.set(0, 0, -10);
       this.desiredCam.set(0, 175, -9.5);
       this.orbitDist = 175;
@@ -787,8 +1419,10 @@
     }
 
     setIsometricView() {
-      this.camMode = 'orbit';
+      if (this.isCinematicLocked()) return;
+      this.stopTrackingBus();
       this.flyTo(0, 2, -14, 78, 68, 68);
+      this.camMode = CAM_STATE.FREE_EXPLORATION;
     }
 
     resetCamera() {
@@ -796,14 +1430,16 @@
     }
 
     zoom(delta) {
-      if (this.camMode === 'explore') return;
-      this.camMode = 'orbit';
+      if (this.isCinematicLocked() || this.camMode === CAM_STATE.EXPLORE_WALK) return;
+      if (this.camMode === CAM_STATE.BUS_TRACK) return;
+      this.camMode = CAM_STATE.FREE_EXPLORATION;
       this.orbitDist = Math.max(8, Math.min(220, this.orbitDist + delta));
       this.applyOrbitCam();
     }
 
-    // ==================== SHOW ME (HIGHLIGHT & FLY TO LANDMARK) ====================
+    // ==================== SHOW ME (HIGHLIGHT & FLY TO LANDMARK / BUS STATION) ====================
     showLandmark(landmarkId, extraInfo) {
+      if (this.isCinematicLocked()) return;
       const lm = LANDMARKS[landmarkId];
       if (!lm) return;
       this.resetSeatHighlight();
@@ -813,12 +1449,16 @@
         this.highlightMesh.position.set(lm.pos[0], 0.42, lm.pos[2]);
         this.highlightMesh.visible = true;
       }
+      if (lm.category === 'bus_shelter' && this.onSelectBusStation) {
+        this.onSelectBusStation(lm.id);
+      }
       if (this.onSelectLandmark) {
         this.onSelectLandmark({ ...lm, extra: extraInfo || null });
       }
     }
 
     inspectParkingFloor(floorNum) {
+      if (this.isCinematicLocked()) return;
       const yLevels = { 1: 0.5, 2: 3.9, 3: 7.3, 4: 10.7 };
       const y = yLevels[floorNum] || 0.5;
       this.flyTo(-102, y, 51, -132, y + 12, 76);
@@ -843,6 +1483,7 @@
     }
 
     showPath(routeKey, profile, opts = {}) {
+      if (!global.THREE || !this.navGroup) return null;
       this.hidePath();
       const pts = getRouteWaypoints(routeKey, profile).map((p) => new THREE.Vector3(p[0], p[1], p[2]));
       if (pts.length < 2) return null;
@@ -850,7 +1491,6 @@
       const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.12);
       this.activeCurve = curve;
 
-      // Crisp Lime-Green Navigation Tube + Soft Outer Glow
       const tube = new THREE.Mesh(
         new THREE.TubeGeometry(curve, 96, 0.42, 8, false),
         new THREE.MeshBasicMaterial({ color: 0xa3f038, transparent: true, opacity: 0.94 })
@@ -861,7 +1501,6 @@
       );
       this.navGroup.add(tube, glow);
 
-      // Animated Directional Arrows flowing along the route
       const arrowGeo = new THREE.ConeGeometry(0.68, 1.55, 4);
       arrowGeo.rotateX(Math.PI / 2);
       const arrowMat = new THREE.MeshBasicMaterial({ color: 0xeaffb0 });
@@ -874,15 +1513,13 @@
 
       this.navGroup.visible = true;
 
-      // Pulsing Destination Beacon
       const dest = pts[pts.length - 1];
       if (this.pulseRing) {
         this.pulseRing.position.set(dest.x, dest.y + 0.12, dest.z);
         this.pulseRing.visible = true;
       }
 
-      // Frame the route smoothly unless suppressed
-      if (!opts.keepCamera) {
+      if (!opts.keepCamera && !this.isCinematicLocked()) {
         const mid = curve.getPointAt(0.5);
         const span = Math.max(32, curve.getLength() * 0.55);
         this.flyTo(mid.x, mid.y + 1, mid.z, mid.x + span * 0.65, Math.min(82, span * 0.62), mid.z + span * 0.65);
@@ -904,7 +1541,6 @@
       const seatInfo = SEAT_BLOCKS[gender][colCode];
       const targetSet = new Set(seatInfo.blocks);
 
-      // Highlight the graduate's 2 college blocks & slightly dim unrelated blocks
       Object.entries(this.rig.seatMeshes).forEach(([name, mesh]) => {
         const orig = this.rig.origMats.get(name);
         if (!orig) return;
@@ -918,53 +1554,78 @@
           mesh.material = hiMat;
         } else {
           const dimMat = Array.isArray(orig) ? orig.map((m) => m.clone()) : orig.clone();
-          const applyDim = (m) => {
-            m.transparent = true; m.opacity = 0.34;
-          };
+          const applyDim = (m) => { m.transparent = true; m.opacity = 0.34; };
           Array.isArray(dimMat) ? dimMat.forEach(applyDim) : applyDim(dimMat);
           mesh.material = dimMat;
         }
       });
 
-      // Pulsing beacon on the graduate's college block
       if (this.pulseRing) {
         this.pulseRing.position.set(seatInfo.center[0], 1.25, seatInfo.center[2]);
         this.pulseRing.visible = true;
       }
 
+      if (opts.keepCamera || this.isCinematicLocked()) {
+        return seatInfo;
+      }
+
       if (opts.stageFirstPerson) {
-        // First-person view from the college seating block facing KFUPath LED Stage (-23.02, 5.4, -14)
-        this.camMode = 'fpv-seat';
+        this.camMode = CAM_STATE.FPV_SEAT;
         this.desiredCam.set(seatInfo.center[0] + 0.5, 2.2, seatInfo.center[2]);
         this.desiredTarget.set(-23.0, 4.6, -14.0);
       } else if (opts.aerialFirst) {
-        // Begin aerial overview, then smoothly fly into the stadium
         this.flyTo(0, 2, -14, 34, 48, 22);
-        setTimeout(() => {
-          this.flyTo(seatInfo.center[0], 1.2, seatInfo.center[2], seatInfo.center[0] + 15, 13, seatInfo.center[2] + 14);
+        const tid = setTimeout(() => {
+          if (!this.isCinematicLocked()) {
+            this.flyTo(seatInfo.center[0], 1.2, seatInfo.center[2], seatInfo.center[0] + 15, 13, seatInfo.center[2] + 14);
+          }
         }, 950);
+        this._pendingTimeouts.push(tid);
       } else {
         this.flyTo(seatInfo.center[0], 1.2, seatInfo.center[2], seatInfo.center[0] + 15, 13, seatInfo.center[2] + 14);
       }
       return seatInfo;
     }
 
-    // ==================== INTERACTIVE SIMULATIONS ====================
+    // Highlight Guest Spectator Stands & Cinematic Stadium Overview (for Guest Seating Experience)
+    showGuestStadiumOverview() {
+      if (this.isCinematicLocked()) return;
+      this.resetSeatHighlight();
+      // Gently dim center-field graduate seats so outer spectator stands stand out
+      Object.entries(this.rig.seatMeshes).forEach(([name, mesh]) => {
+        const orig = this.rig.origMats.get(name);
+        if (!orig) return;
+        const dimMat = Array.isArray(orig) ? orig.map((m) => m.clone()) : orig.clone();
+        const applyDim = (m) => { m.transparent = true; m.opacity = 0.45; };
+        Array.isArray(dimMat) ? dimMat.forEach(applyDim) : applyDim(dimMat);
+        mesh.material = dimMat;
+      });
+      this.flyTo(0, 5, -14, 54, 40, 32);
+    }
+
+    // ==================== SYNCHRONIZED CINEMATIC SIMULATIONS ====================
     startSimulation(type, profile, callbacks = {}) {
       if (!this.loaded) {
         this._pendingSim = { type, profile, callbacks };
         return;
       }
+      this._clearPendingTimeouts();
+      this.stopTrackingBus();
       this.activeProfile = profile;
       this.sim.active = true;
       this.sim.type = type;
       this.sim.playing = true;
       this.sim.t = 0;
       this.sim.stageIdx = 0;
+      this.sim.lastPathStageIdx = -1;
+      this.sim.seatsHighlighted = false;
       this.sim.onUpdate = callbacks.onUpdate || null;
       this.sim.onComplete = callbacks.onComplete || null;
-      this.camMode = 'follow';
+
+      // Exclusive Cinematic Follow control!
+      this.camMode = CAM_STATE.CINEMATIC_FOLLOW;
       this.resetSeatHighlight();
+      if (this.highlightMesh) this.highlightMesh.visible = false;
 
       if (type === 'full-journey') {
         const cDrive = new THREE.CatmullRomCurve3(getRouteWaypoints('parking-drive', profile).map((p) => new THREE.Vector3(...p)));
@@ -975,70 +1636,115 @@
         const cProc = new THREE.CatmullRomCurve3(getRouteWaypoints('procession', profile).map((p) => new THREE.Vector3(...p)));
         this.sim.curves = { cDrive, cWalkBus, cBus, cGate, cSeat, cProc };
         this.showPath('parking-drive', profile, { keepCamera: true });
+        this.sim.lastPathStageIdx = 0;
       } else {
         const curve = this.showPath(type, profile, { keepCamera: true });
         this.sim.curves = { main: curve };
         if (type === 'find-seat' || type === 'rehearsal') {
-          this.highlightGraduateCollegeSeats(profile, { aerialFirst: false });
+          this.highlightGraduateCollegeSeats(profile, { keepCamera: true });
+          this.sim.seatsHighlighted = true;
         }
       }
-      this._applySimPose(0, 0);
+      this._applySimPose(0, 0, { snapCamera: true });
     }
 
     togglePlay() {
       if (!this.sim.active) return false;
-      if (this.sim.t >= 0.995) this.sim.t = 0;
+      if (this.sim.t >= 0.995) {
+        this.sim.t = 0;
+        this.sim.stageIdx = 0;
+      }
       this.sim.playing = !this.sim.playing;
+      this.camMode = CAM_STATE.CINEMATIC_FOLLOW;
       return this.sim.playing;
     }
 
     restartSimulation() {
       if (!this.sim.active) return;
-      this.sim.t = 0;
+      this._clearPendingTimeouts();
+      this.camMode = CAM_STATE.CINEMATIC_FOLLOW;
       this.sim.playing = true;
-      this.camMode = 'follow';
+      if (this.sim.type === 'full-journey') {
+        this.jumpToJourneyStage(0, { forcePlay: true });
+      } else {
+        this.sim.t = 0;
+        this._applySimPose(0, 0, { snapCamera: true });
+      }
     }
 
     setSpeed(spd) {
       this.sim.speed = spd;
     }
 
+    prevJourneyStage() {
+      if (!this.sim.active || this.sim.type !== 'full-journey') return;
+      const prev = Math.max(0, this.sim.stageIdx - 1);
+      this.jumpToJourneyStage(prev);
+    }
+
     skipJourneyStage() {
       if (!this.sim.active || this.sim.type !== 'full-journey') return;
       const next = Math.min(FULL_JOURNEY_STAGES.length - 1, this.sim.stageIdx + 1);
-      this.sim.t = FULL_JOURNEY_STAGES[next].t0 + 0.002;
-      this.sim.playing = true;
+      this.jumpToJourneyStage(next);
     }
 
-    jumpToJourneyStage(idx) {
+    // Complete Synchronized 12-Stage Transition (works in ANY order, preserves playback state)
+    jumpToJourneyStage(idx, opts = {}) {
       if (!this.sim.active || this.sim.type !== 'full-journey') return;
-      const st = FULL_JOURNEY_STAGES[idx];
+      const clampedIdx = Math.max(0, Math.min(FULL_JOURNEY_STAGES.length - 1, Number(idx) || 0));
+      const st = FULL_JOURNEY_STAGES[clampedIdx];
       if (!st) return;
+
+      // 1. Cancel pending camera transitions & lock Cinematic Follow
+      this._clearPendingTimeouts();
+      this.stopTrackingBus();
+      this.camMode = CAM_STATE.CINEMATIC_FOLLOW;
+
+      // 2. Reset stage progress & respect current playback state
       this.sim.t = st.t0 + 0.002;
-      this.sim.playing = true;
+      this.sim.stageIdx = clampedIdx;
+      if (opts.forcePlay) this.sim.playing = true;
+
+      // 3. Synchronize nav path and seat highlight for the target stage
+      if (st.pathKey) {
+        this.showPath(st.pathKey, this.activeProfile, { keepCamera: true });
+        this.sim.lastPathStageIdx = clampedIdx;
+      }
+      if (clampedIdx >= 10) {
+        this.highlightGraduateCollegeSeats(this.activeProfile, { keepCamera: true });
+        this.sim.seatsHighlighted = true;
+      } else if (this.sim.seatsHighlighted) {
+        this.resetSeatHighlight();
+        this.sim.seatsHighlighted = false;
+      }
+
+      // 4. Immediately position subject + snap camera to exact starting viewpoint + fire UI update
+      this._applySimPose(this.sim.t, 0, { snapCamera: true });
     }
 
     stopSimulation() {
+      this._clearPendingTimeouts();
       this.sim.active = false;
       this.sim.playing = false;
+      this.sim.lastPathStageIdx = -1;
       if (this.carMesh) this.carMesh.visible = false;
       this.hidePath();
-      this.camMode = 'orbit';
+      this.camMode = CAM_STATE.FREE_EXPLORATION;
     }
 
     // ==================== GEO-GUESSR EXPLORATION MODE ====================
     enterExploreMode(startLandmarkId) {
       this.stopSimulation();
+      this.stopTrackingBus();
       const lm = LANDMARKS[startLandmarkId || 'bus-stop-stadium'] || LANDMARKS['bus-stop-stadium'];
       this.explorePos.set(lm.pos[0], 1.7, lm.pos[2]);
-      // Face toward Stadium center (0, -14)
       this.exploreYaw = Math.atan2(0 - lm.pos[0], -14 - lm.pos[2]);
       this.explorePitch = 0.0;
-      this.camMode = 'explore';
+      this.camMode = CAM_STATE.EXPLORE_WALK;
     }
 
     exitExploreMode() {
-      this.camMode = 'orbit';
+      this.camMode = CAM_STATE.FREE_EXPLORATION;
       this.setIsometricView();
     }
 
@@ -1046,13 +1752,12 @@
       const lm = LANDMARKS[landmarkId];
       if (!lm) return;
       const x = lm.pos[0], z = lm.pos[2];
-      // Offset slightly onto sidewalk for buildings/parking
       const safeX = landmarkId === 'parking-4f' ? -80 : (landmarkId === 'water-tower' ? -72 : x);
       const safeZ = landmarkId === 'parking-4f' ? 46 : (landmarkId === 'water-tower' ? -72 : z);
       this.explorePos.set(safeX, 1.7, safeZ);
       this.exploreYaw = Math.atan2(0 - safeX, -14 - safeZ);
       this.explorePitch = 0.0;
-      this.camMode = 'explore';
+      this.camMode = CAM_STATE.EXPLORE_WALK;
     }
 
     getExploreTelemetry() {
@@ -1083,14 +1788,12 @@
         r.charTorso.position.y = 0.52;
         if (r.charHead) r.charHead.rotation.y = Math.sin(nowSec * 1.4) * 0.14;
       } else if (mode === 'celebrate') {
-        // Certificate presentation & celebratory arm raise on stage!
         if (r.charLegL) r.charLegL.rotation.x = 0;
         if (r.charLegR) r.charLegR.rotation.x = 0;
         if (r.charArmL) r.charArmL.rotation.x = -2.4 + Math.sin(nowSec * 6) * 0.25;
         if (r.charArmR) r.charArmR.rotation.x = -2.4 - Math.sin(nowSec * 6) * 0.25;
         r.charTorso.position.y = 0.86 + Math.abs(Math.sin(nowSec * 4)) * 0.05;
       } else {
-        // Idle / waiting
         if (r.charLegL) r.charLegL.rotation.x = 0;
         if (r.charLegR) r.charLegR.rotation.x = 0;
         if (r.charArmL) r.charArmL.rotation.x = Math.sin(nowSec * 2) * 0.08;
@@ -1100,7 +1803,7 @@
       }
     }
 
-    _applySimPose(t, dt) {
+    _applySimPose(t, dt, opts = {}) {
       if (!this.loaded || !this.sim.active) return;
       const nowSec = performance.now() * 0.001;
       const tmpP = new THREE.Vector3();
@@ -1118,8 +1821,13 @@
         this.sim.stageIdx = idx;
         stageInfo = FULL_JOURNEY_STAGES[idx];
 
+        // Update nav route once per stage transition
+        if (this.sim.lastPathStageIdx !== idx && stageInfo && stageInfo.pathKey) {
+          this.showPath(stageInfo.pathKey, this.activeProfile, { keepCamera: true });
+          this.sim.lastPathStageIdx = idx;
+        }
+
         if (idx <= 1) {
-          // Stages 1 & 2: Car enters KFUPM & drives to Parking
           const u = Math.min(1, t / 0.21);
           cDrive.getPointAt(u, tmpP); cDrive.getTangentAt(u, tmpT);
           this.carMesh.visible = true;
@@ -1129,7 +1837,6 @@
           focusP.copy(this.carMesh.position);
           camOff.set(-tmpT.x * 16 + 8, 12, -tmpT.z * 16 + 8);
         } else if (idx === 2) {
-          // Stage 3: Exit car
           cDrive.getPointAt(1, tmpP);
           this.carMesh.visible = true;
           this.carMesh.position.set(tmpP.x, 0.22, tmpP.z);
@@ -1141,7 +1848,7 @@
           focusP.set(tmpP.x + 1, 1.8, tmpP.z);
           camOff.set(12, 9, 12);
         } else if (idx === 3) {
-          // Stage 4: Walk to Bus Shelter
+          this.carMesh.visible = false;
           const u = (t - 0.26) / 0.08;
           cWalkBus.getPointAt(Math.max(0, Math.min(1, u)), tmpP);
           cWalkBus.getTangentAt(Math.max(0, Math.min(1, u)), tmpT);
@@ -1155,7 +1862,7 @@
           focusP.copy(tmpP);
           camOff.set(11, 9, 12);
         } else if (idx === 4 || idx === 5) {
-          // Stage 5 & 6: Wait & Board Shuttle Bus
+          this.carMesh.visible = false;
           cWalkBus.getPointAt(1, tmpP);
           if (charR) {
             charR.visible = (idx === 4);
@@ -1170,7 +1877,7 @@
           focusP.copy(tmpP);
           camOff.set(14, 10, 14);
         } else if (idx === 6) {
-          // Stage 7: Shuttle Bus travels to Stadium
+          this.carMesh.visible = false;
           const u = (t - 0.44) / 0.14;
           cBus.getPointAt(Math.max(0, Math.min(1, u)), tmpP);
           cBus.getTangentAt(Math.max(0, Math.min(1, u)), tmpT);
@@ -1184,7 +1891,7 @@
           focusP.copy(tmpP);
           camOff.set(-tmpT.x * 18 + 10, 13, -tmpT.z * 18 + 10);
         } else if (idx === 7 || idx === 8 || idx === 9) {
-          // Stages 8, 9, 10: Exit Bus -> Gathering -> Enter open Stadium Gate 3
+          this.carMesh.visible = false;
           const u = Math.max(0, Math.min(1, (t - 0.58) / 0.19));
           cGate.getPointAt(u, tmpP); cGate.getTangentAt(u, tmpT);
           if (charR) {
@@ -1197,9 +1904,12 @@
           focusP.copy(tmpP);
           camOff.set(12, 8.5, 11);
         } else if (idx === 10) {
-          // Stage 11: Walk to highlighted college seating block & sit
+          this.carMesh.visible = false;
           const u = Math.max(0, Math.min(1, (t - 0.77) / 0.10));
-          this.highlightGraduateCollegeSeats(this.activeProfile, { aerialFirst: false });
+          if (!this.sim.seatsHighlighted) {
+            this.highlightGraduateCollegeSeats(this.activeProfile, { keepCamera: true });
+            this.sim.seatsHighlighted = true;
+          }
           cSeat.getPointAt(Math.min(1, u * 1.25), tmpP);
           cSeat.getTangentAt(Math.min(1, u * 1.25), tmpT);
           if (charR) {
@@ -1217,7 +1927,7 @@
           focusP.copy(tmpP);
           camOff.set(12, 9, 12);
         } else {
-          // Stage 12: Graduation Procession to KFUPath Stage!
+          this.carMesh.visible = false;
           const u = Math.max(0, Math.min(1, (t - 0.87) / 0.13));
           cProc.getPointAt(u, tmpP); cProc.getTangentAt(u, tmpT);
           if (charR) {
@@ -1276,7 +1986,6 @@
           focusP.copy(tmpP);
           camOff.set(16, 13, 16);
         } else {
-          // Walking / Gate / Rehearsal / Seat / Procession
           this.carMesh.visible = false;
           if (charR) {
             charR.visible = true;
@@ -1298,11 +2007,15 @@
         }
       }
 
-      if (this.camMode === 'follow') {
+      if (this.camMode === CAM_STATE.CINEMATIC_FOLLOW) {
         this.desiredTarget.set(focusP.x, focusP.y + 1.4, focusP.z);
         this.desiredCam.set(focusP.x + camOff.x, Math.max(4.5, camOff.y), focusP.z + camOff.z);
-      } else if (this.camMode === 'fpv-seat' && this.sim.type === 'procession' && charR) {
-        // First-person procession view facing forward along procession
+        if (opts.snapCamera && this.camera && this.camTarget) {
+          this.camera.position.copy(this.desiredCam);
+          this.camTarget.copy(this.desiredTarget);
+          this.camera.lookAt(this.camTarget);
+        }
+      } else if (this.camMode === CAM_STATE.FPV_SEAT && this.sim.type === 'procession' && charR) {
         this.desiredCam.set(charR.position.x, charR.position.y + 1.75, charR.position.z);
         this.desiredTarget.set(charR.position.x - 10, charR.position.y + 2.0, -14.0);
       }
@@ -1312,7 +2025,7 @@
       }
     }
 
-    // ==================== INPUT CONTROLS (DESKTOP + MOBILE TOUCH + RAYCAST) ====================
+    // ==================== INPUT CONTROLS (STRICTLY LOCKED DURING CINEMATIC FOLLOW) ====================
     _wireControls() {
       const dom = this.renderer.domElement;
       const raycaster = new THREE.Raycaster();
@@ -1322,7 +2035,9 @@
       dom.addEventListener('contextmenu', (e) => e.preventDefault());
 
       dom.addEventListener('pointerdown', (e) => {
-        if (!this.manualControlsEnabled && this.camMode !== 'explore') return;
+        // Hard-lock: Cinematic Follow ignores ALL pointer/touch/click interactions on the 3D canvas!
+        if (this.isCinematicLocked()) return;
+        if (!this.manualControlsEnabled && this.camMode !== CAM_STATE.EXPLORE_WALK) return;
         if (e.pointerType === 'touch') return;
         dragging = true;
         isPan = (e.button === 2 || e.shiftKey);
@@ -1332,17 +2047,21 @@
 
       global.addEventListener('pointermove', (e) => {
         if (!dragging || e.pointerType === 'touch') return;
+        if (this.isCinematicLocked()) { dragging = false; return; }
         const dx = e.clientX - lastX, dy = e.clientY - lastY;
         lastX = e.clientX; lastY = e.clientY;
         moved += Math.hypot(dx, dy);
 
-        if (this.camMode === 'explore') {
+        if (this.camMode === CAM_STATE.EXPLORE_WALK) {
           this.exploreYaw -= dx * 0.0055;
           this.explorePitch = Math.max(-0.55, Math.min(0.65, this.explorePitch - dy * 0.0045));
           return;
         }
+        if (moved > 4 && this.camMode === CAM_STATE.BUS_TRACK) {
+          this.stopTrackingBus();
+        }
         if (isPan) {
-          this.camMode = 'orbit';
+          this.camMode = CAM_STATE.FREE_EXPLORATION;
           const panSpd = this.orbitDist * 0.0018;
           const right = new THREE.Vector3(Math.cos(this.orbitYaw), 0, -Math.sin(this.orbitYaw));
           const fwd = new THREE.Vector3(-Math.sin(this.orbitYaw), 0, -Math.cos(this.orbitYaw));
@@ -1350,7 +2069,7 @@
           this.desiredTarget.addScaledVector(fwd, dy * panSpd);
           this.applyOrbitCam();
         } else {
-          this.camMode = 'orbit';
+          this.camMode = CAM_STATE.FREE_EXPLORATION;
           this.orbitYaw -= dx * 0.0075;
           this.orbitPitch = Math.max(0.14, Math.min(1.48, this.orbitPitch + dy * 0.0065));
           this.applyOrbitCam();
@@ -1360,16 +2079,53 @@
       global.addEventListener('pointerup', (e) => {
         if (!dragging) return;
         dragging = false;
-        if (moved < 6 && this.glbRoot && this.camMode !== 'explore') {
-          // Raycast click-to-select building/entrance/gate/parking!
+        if (this.isCinematicLocked()) return;
+        if (moved < 6 && this.glbRoot && this.camMode !== CAM_STATE.EXPLORE_WALK) {
           const rect = dom.getBoundingClientRect();
           if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
             pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
             pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
             raycaster.setFromCamera(pointer, this.camera);
+
+            // 1. Check click on any visible shuttle bus first
+            if (this.fleetGroup) {
+              const busHits = raycaster.intersectObjects(this.fleetGroup.children, true);
+              if (busHits.length > 0) {
+                let obj = busHits[0].object;
+                while (obj && !obj.userData.busId) obj = obj.parent;
+                if (obj && obj.userData.busId) {
+                  this.trackBus(obj.userData.busId);
+                  return;
+                }
+              }
+            }
+
+            // 2. Check click on 3D bus station arrival boards
+            const boardObjs = Object.values(this.stationBoards).map((b) => b.grp);
+            if (boardObjs.length) {
+              const boardHits = raycaster.intersectObjects(boardObjs, true);
+              if (boardHits.length > 0) {
+                let obj = boardHits[0].object;
+                while (obj && !obj.userData.stationId) obj = obj.parent;
+                if (obj && obj.userData.stationId) {
+                  this.showLandmark(obj.userData.stationId);
+                  return;
+                }
+              }
+            }
+
+            // 3. Check click on GLB landmarks (bus shelters prioritized within 14u)
             const hits = raycaster.intersectObjects(this.glbRoot.children, true);
             if (hits.length > 0) {
               const hitPt = hits[0].point;
+              let bestBusId = null, bestBusD = 15;
+              for (const sid of ['bus-stop-p4f', 'bus-stop-p2', 'bus-stop-stadium']) {
+                const lm = LANDMARKS[sid];
+                const dist = Math.hypot(hitPt.x - lm.pos[0], hitPt.z - lm.pos[2]);
+                if (dist < bestBusD) { bestBusD = dist; bestBusId = sid; }
+              }
+              if (bestBusId) { this.showLandmark(bestBusId); return; }
+
               let bestId = null, bestD = 26;
               for (const [id, lm] of Object.entries(LANDMARKS)) {
                 const dist = Math.hypot(hitPt.x - lm.pos[0], hitPt.z - lm.pos[2]);
@@ -1382,14 +2138,14 @@
       });
 
       dom.addEventListener('wheel', (e) => {
-        if (!this.manualControlsEnabled || this.camMode === 'explore') return;
+        if (this.isCinematicLocked() || !this.manualControlsEnabled || this.camMode === CAM_STATE.EXPLORE_WALK) return;
         e.preventDefault();
         this.zoom(e.deltaY * 0.045);
       }, { passive: false });
 
-      // Mobile Touch: 1-finger orbit/look, 2-finger pinch-zoom
       dom.addEventListener('touchstart', (e) => {
-        if (!this.manualControlsEnabled && this.camMode !== 'explore') return;
+        if (this.isCinematicLocked()) return;
+        if (!this.manualControlsEnabled && this.camMode !== CAM_STATE.EXPLORE_WALK) return;
         if (e.touches.length === 1) {
           dragging = true; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
         } else if (e.touches.length === 2) {
@@ -1399,19 +2155,21 @@
       }, { passive: true });
 
       dom.addEventListener('touchmove', (e) => {
+        if (this.isCinematicLocked()) { dragging = false; return; }
         if (e.touches.length === 1 && dragging) {
           const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
           lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
-          if (this.camMode === 'explore') {
+          if (this.camMode === CAM_STATE.EXPLORE_WALK) {
             this.exploreYaw -= dx * 0.006;
             this.explorePitch = Math.max(-0.55, Math.min(0.65, this.explorePitch - dy * 0.005));
           } else {
-            this.camMode = 'orbit';
+            if (this.camMode === CAM_STATE.BUS_TRACK) this.stopTrackingBus();
+            this.camMode = CAM_STATE.FREE_EXPLORATION;
             this.orbitYaw -= dx * 0.008;
             this.orbitPitch = Math.max(0.16, Math.min(1.46, this.orbitPitch + dy * 0.007));
             this.applyOrbitCam();
           }
-        } else if (e.touches.length === 2 && this.camMode !== 'explore') {
+        } else if (e.touches.length === 2 && this.camMode !== CAM_STATE.EXPLORE_WALK) {
           const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
           if (pinchDist > 0) this.zoom(-(nd - pinchDist) * 0.16);
           pinchDist = nd;
@@ -1420,9 +2178,8 @@
 
       dom.addEventListener('touchend', () => { dragging = false; pinchDist = 0; });
 
-      // Keyboard WASD / Arrows for GeoGuessr exploration
       global.addEventListener('keydown', (e) => {
-        if (this.camMode !== 'explore') return;
+        if (this.camMode !== CAM_STATE.EXPLORE_WALK) return;
         const k = e.key.toLowerCase();
         if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
           this.keys[k] = true;
@@ -1435,9 +2192,8 @@
       global.addEventListener('resize', () => this.resize());
     }
 
-    // ==================== MAIN ANIMATION LOOP ====================
+    // ==================== SINGLE UNIFIED ANIMATION LOOP ====================
     _startLoop() {
-      const dummy = new THREE.Object3D();
       const tmpP = new THREE.Vector3();
       const tmpT = new THREE.Vector3();
 
@@ -1447,27 +2203,37 @@
         this.simClockSec += dt;
         const nowSec = performance.now() * 0.001;
 
-        // Skip rendering if not attached to a visible DOM host
         if (!this.hostEl || this.hostEl.offsetParent === null) return;
 
         if (this.mixer) this.mixer.update(dt);
 
-        // 1. Update 54-Bus Shared-Clock Fleet
-        if (this.fleetInstanced && this.fleetCurve) {
-          for (let i = 0; i < this.fleetData.length; i++) {
-            const b = this.fleetData[i];
-            const u = (b.offset + this.simClockSec * b.speed) % 1.0;
-            this.fleetCurve.getPointAt(u, tmpP);
-            this.fleetCurve.getTangentAt(u, tmpT);
-            dummy.position.copy(tmpP);
-            dummy.rotation.set(0, Math.atan2(tmpT.x, tmpT.z), 0);
-            dummy.updateMatrix();
-            this.fleetInstanced.setMatrixAt(i, dummy.matrix);
-          }
-          this.fleetInstanced.instanceMatrix.needsUpdate = true;
+        // 1. Update 54-Bus Intelligent Shared-Clock Fleet & Realistic 3D Models
+        this._step54BusLogic(dt);
+        this._syncVisibleBusModels();
+
+        // Update 3D Digital Arrival Boards at shelters once per second
+        if (this.simClockSec - this._lastBoardUpdateSec >= 1.0) {
+          this._lastBoardUpdateSec = this.simClockSec;
+          this._updateStationBoards();
         }
 
-        // 2. Animate Lime-Green Directional Chevrons & Pulsing Beacon
+        // Update Bus Tracking Camera if actively tracking a bus
+        if (this.camMode === CAM_STATE.BUS_TRACK && this.trackedBusId) {
+          const tb = this.getBusById(this.trackedBusId);
+          if (tb) {
+            if (this.busTrackRing) {
+              this.busTrackRing.position.set(tb.x, 0.42, tb.z);
+              const bs = 1.0 + Math.sin(nowSec * 5.0) * 0.16;
+              this.busTrackRing.scale.set(bs, bs, 1);
+            }
+            const sinH = Math.sin(tb.heading);
+            const cosH = Math.cos(tb.heading);
+            this.desiredTarget.set(tb.x, 1.8, tb.z);
+            this.desiredCam.set(tb.x - sinH * 19 + 8, 13.5, tb.z - cosH * 19 + 8);
+          }
+        }
+
+        // 2. Animate Lime-Green Directional Chevrons & Pulsing Beacons
         if (this.navGroup && this.navGroup.visible) {
           for (const ch of this.chevrons) {
             const u = (ch.offset + nowSec * 0.24) % 1.0;
@@ -1486,7 +2252,7 @@
           this.highlightMesh.scale.set(s, s, 1);
         }
 
-        // 3. Advance Active Simulation
+        // 3. Advance Active Simulation (always enforces CINEMATIC_FOLLOW)
         if (this.sim.active) {
           if (this.sim.playing) {
             const rate = this.sim.type === 'full-journey' ? 0.016 : 0.055;
@@ -1500,8 +2266,8 @@
           this._applySimPose(this.sim.t, dt);
         }
 
-        // 4. Camera Update (GeoGuessr Explore vs Smooth Lerp)
-        if (this.camMode === 'explore') {
+        // 4. Camera Update
+        if (this.camMode === CAM_STATE.EXPLORE_WALK) {
           let fwdInput = this.touchMove.fwd;
           let turnInput = this.touchMove.turn;
           if (this.keys['w'] || this.keys['arrowup']) fwdInput += 1;
@@ -1525,8 +2291,10 @@
           const lz = this.explorePos.z + Math.cos(this.exploreYaw) * Math.cos(this.explorePitch) * 10;
           this.camera.lookAt(lx, ly, lz);
         } else {
-          this.camera.position.lerp(this.desiredCam, 0.09);
-          this.camTarget.lerp(this.desiredTarget, 0.11);
+          const posAlpha = this.camMode === CAM_STATE.CINEMATIC_FOLLOW ? 0.11 : 0.09;
+          const tgtAlpha = this.camMode === CAM_STATE.CINEMATIC_FOLLOW ? 0.14 : 0.11;
+          this.camera.position.lerp(this.desiredCam, posAlpha);
+          this.camTarget.lerp(this.desiredTarget, tgtAlpha);
           this.camera.lookAt(this.camTarget);
         }
 
@@ -1538,7 +2306,7 @@
 
     _updateLabels() {
       if (!this.labelsContainer || !this.pinEls.length || !this.hostEl) return;
-      if (this.camMode === 'explore' || this.sim.active) {
+      if (this.camMode === CAM_STATE.EXPLORE_WALK || this.sim.active || this.isCinematicLocked()) {
         this.pinEls.forEach((p) => { p.el.style.display = 'none'; });
         return;
       }
@@ -1555,7 +2323,6 @@
           item.el.style.display = 'none';
           continue;
         }
-        // Prevent overlapping HTML labels
         const overlaps = placed.some((b) => Math.abs(b.x - x) < 126 && Math.abs(b.y - y) < 30);
         if (overlaps) {
           item.el.style.display = 'none';
@@ -1570,6 +2337,8 @@
     }
   }
 
+  global.KFUPM_CAM_STATE = CAM_STATE;
+  global.KFUPM_BUS_SIM_CONFIG = BUS_SIM_CONFIG;
   global.KFUPM_LANDMARKS = LANDMARKS;
   global.KFUPM_SEAT_BLOCKS = SEAT_BLOCKS;
   global.KFUPM_FULL_JOURNEY_STAGES = FULL_JOURNEY_STAGES;

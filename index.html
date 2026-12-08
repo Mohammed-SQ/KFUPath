@@ -7,14 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="./js/kfupm-v9-assets.js"></script>
-  <script src="./js/kfupm-3d-engine.js"></script>
-  <script src="./js/kfupm-experience-ui.js"></script>
-  <script src="./js/kfupm-landing-v11.js"></script>
+  <script src="./js/kfupm-v9-assets.js?v=12.0"></script>
+  <script src="./js/kfupm-3d-engine.js?v=12.0"></script>
+  <script src="./js/kfupm-experience-ui.js?v=12.0"></script>
+  <script src="./js/kfupm-guest-v12.js?v=12.0"></script>
+  <script src="./js/kfupm-landing-v11.js?v=12.0"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=12.0">
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
@@ -40,7 +39,7 @@
 
       <!-- SECTION 1: CINEMATIC HERO -->
       <div class="v11-hero" id="v11-hero">
-        <img class="v11-hero-bg" src="./assets/landing/hero-tower.webp" alt="KFUPM Iconic Water Tower at sunset" fetchpriority="high">
+        <img class="v11-hero-bg" src="./assets/landing/hero-tower.webp" width="1600" height="900" alt="KFUPM Iconic Water Tower at sunset" fetchpriority="high">
         <div class="v11-hero-scrim" aria-hidden="true"></div>
         <div class="v11-hero-inner">
           <div class="v11-hero-content">
@@ -52,10 +51,10 @@
             <div class="v11-cta-row">
               <button type="button" class="v11-btn-primary" id="hero-cta">
                 <span data-v11="hero_btn_start">ابدأ رحلة التخرج</span>
-                <svg class="v11-btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
+                <svg class="v11-btn-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
               </button>
               <button type="button" class="v11-btn-secondary" id="hero-discover-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <svg class="v11-icon-btn" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 <span data-v11="hero_btn_discover">اكتشف التجربة</span>
               </button>
             </div>
@@ -68,22 +67,22 @@
         <div class="v11-wrap">
           <div class="v11-stats-bar">
             <div class="v11-stat-item">
-              <svg class="v11-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+              <svg class="v11-stat-ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
               <div class="v11-stat-num" data-count="11">11</div>
               <div class="v11-stat-lbl" data-v11="stat1_lbl">محطة تفاعلية في رحلة التخرج</div>
             </div>
             <div class="v11-stat-item">
-              <svg class="v11-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              <svg class="v11-stat-ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
               <div class="v11-stat-num">3D</div>
               <div class="v11-stat-lbl" data-v11="stat2_lbl">تجربة تفاعلية للحرم الجامعي</div>
             </div>
             <div class="v11-stat-item">
-              <svg class="v11-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="3"/><path d="M3 11h18"/><path d="M7 17v2"/><path d="M17 17v2"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/></svg>
+              <svg class="v11-stat-ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="3"/><path d="M3 11h18"/><path d="M7 17v2"/><path d="M17 17v2"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/></svg>
               <div class="v11-stat-num" data-count="54">54</div>
               <div class="v11-stat-lbl" data-v11="stat3_lbl">حافلة في المحاكاة</div>
             </div>
             <div class="v11-stat-item">
-              <svg class="v11-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+              <svg class="v11-stat-ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
               <div class="v11-stat-num" data-count="2">2</div>
               <div class="v11-stat-lbl" data-v11="stat4_lbl">دعوتان رقميتان لكل خريج</div>
             </div>
@@ -101,11 +100,11 @@
               <p data-v11="campus_desc">تعرّف على طريقك، ومواقف السيارات، ومحطات الحافلات، وموقع جلوسك قبل يوم الحفل.</p>
               <div class="v11-cta-row">
                 <button type="button" class="v11-btn-primary" id="v11-watch-sim-btn">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  <svg class="v11-icon-btn" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                   <span data-v11="campus_btn_sim">شاهد المحاكاة</span>
                 </button>
                 <button type="button" class="v11-btn-secondary" id="landing-open-map">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+                  <svg class="v11-icon-btn" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
                   <span data-v11="campus_btn_map">استكشف الخريطة</span>
                 </button>
               </div>
@@ -113,10 +112,10 @@
 
             <div class="v11-campus-stage">
               <div class="v11-campus-preview-wrap" id="v11-sim-preview">
-                <img class="v11-campus-preview-img" src="./assets/landing/campus-3d.webp" alt="KFUPM 3D Campus Blender Model Preview" loading="lazy">
+                <img class="v11-campus-preview-img" src="./assets/landing/campus-3d.webp" width="1024" height="576" alt="KFUPM 3D Campus Blender Model Preview" loading="lazy">
                 <button type="button" class="v11-play-overlay" id="v11-preview-play-btn" aria-label="Watch 3D Campus Simulation">
                   <span class="v11-play-circle">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+                    <svg class="v11-play-ico" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
                   </span>
                 </button>
               </div>
@@ -144,29 +143,29 @@
             <div class="v11-phase">
               <div class="v11-phase-ring" aria-hidden="true">
                 <!-- Saudi Bisht & Graduation Attire SVG -->
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l3 4-2 2v12H7V9L5 7l3-4z"/><path d="M12 3v18"/><path d="M9.5 6.5L12 9l2.5-2.5"/></svg>
+                <svg class="v11-phase-ico" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l3 4-2 2v12H7V9L5 7l3-4z"/><path d="M12 3v18"/><path d="M9.5 6.5L12 9l2.5-2.5"/></svg>
               </div>
               <h3 data-v11="tl_p1_t">الاستعداد للتخرج</h3>
               <p data-v11="tl_p1_d">حالة التخرج، موعد الزي، استلام الزي، والدعوات الرقمية</p>
             </div>
 
-            <svg class="v11-tl-arrow" viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="12" x2="52" y2="12"/><polyline points="44 5 53 12 44 19"/></svg>
+            <svg class="v11-tl-arrow" width="54" height="24" viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="12" x2="52" y2="12"/><polyline points="44 5 53 12 44 19"/></svg>
 
             <div class="v11-phase">
               <div class="v11-phase-ring" aria-hidden="true">
                 <!-- Shuttle Bus & Navigation SVG -->
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M3 10h18"/><path d="M7 17v3"/><path d="M17 17v3"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg>
+                <svg class="v11-phase-ico" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M3 10h18"/><path d="M7 17v3"/><path d="M17 17v3"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg>
               </div>
               <h3 data-v11="tl_p2_t">التوجه إلى الحفل</h3>
               <p data-v11="tl_p2_d">البروفة، المواقف، الحافلات الترددية، والطريق إلى البوابة</p>
             </div>
 
-            <svg class="v11-tl-arrow" viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="12" x2="52" y2="12"/><polyline points="44 5 53 12 44 19"/></svg>
+            <svg class="v11-tl-arrow" width="54" height="24" viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="12" x2="52" y2="12"/><polyline points="44 5 53 12 44 19"/></svg>
 
             <div class="v11-phase">
               <div class="v11-phase-ring" aria-hidden="true">
                 <!-- Graduation Moment Cap & Stage SVG -->
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.8 2.7 3 6 3s6-1.2 6-3v-5"/><path d="M22 10v6"/></svg>
+                <svg class="v11-phase-ico" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.8 2.7 3 6 3s6-1.2 6-3v-5"/><path d="M22 10v6"/></svg>
               </div>
               <h3 data-v11="tl_p3_t">لحظة التخرج</h3>
               <p data-v11="tl_p3_d">الجلوس، المسيرة والاصطفاف، وما بعد الحفل</p>
@@ -186,7 +185,7 @@
                 <p data-v11="f1_d">تعرّف على محطات الحافلات ومواعيد وصولها في المحاكاة.</p>
               </div>
               <div class="v11-feat-media">
-                <img src="./assets/landing/feat-shuttlesync.webp" alt="ShuttleSync campus shuttle bus and shelter" loading="lazy">
+                <img src="./assets/landing/feat-shuttlesync.webp" width="800" height="450" alt="ShuttleSync campus shuttle bus and shelter" loading="lazy">
               </div>
             </button>
 
@@ -196,7 +195,7 @@
                 <p data-v11="f2_d">تعرّف على منطقة جلوسك داخل الاستاد.</p>
               </div>
               <div class="v11-feat-media">
-                <img src="./assets/landing/feat-find-seat.webp" alt="KFUPM Stadium college-colored seating blocks" loading="lazy">
+                <img src="./assets/landing/feat-find-seat.webp" width="800" height="450" alt="KFUPM Stadium college-colored seating blocks" loading="lazy">
               </div>
             </button>
 
@@ -206,7 +205,7 @@
                 <p data-v11="f3_d">خطط للقاء ضيوفك بعد انتهاء الحفل (محاكاة تفاعلية).</p>
               </div>
               <div class="v11-feat-media">
-                <img src="./assets/landing/feat-guest-radar.webp" alt="Simulated Guest Radar interface" loading="lazy">
+                <img src="./assets/landing/feat-guest-radar.webp" width="800" height="450" alt="Simulated Guest Radar interface" loading="lazy">
               </div>
             </button>
 
@@ -216,7 +215,7 @@
                 <p data-v11="f4_d">تعرّف على المواقف واحفظ موقع سيارتك.</p>
               </div>
               <div class="v11-feat-media">
-                <img src="./assets/landing/feat-smartpark.webp" alt="KFUPM 4-floor parking building P59" loading="lazy">
+                <img src="./assets/landing/feat-smartpark.webp" width="800" height="450" alt="KFUPM 4-floor parking building P59" loading="lazy">
               </div>
             </button>
 
@@ -226,7 +225,7 @@
                 <p data-v11="f5_d">دعوتان رقميتان بتجربة مخصصة لكل ضيف.</p>
               </div>
               <div class="v11-feat-media">
-                <img src="./assets/landing/feat-smart-invites.webp" alt="Digital graduation invitation ticket with QR code" loading="lazy">
+                <img src="./assets/landing/feat-smart-invites.webp" width="800" height="450" alt="Digital graduation invitation ticket with QR code" loading="lazy">
               </div>
             </button>
 
@@ -236,7 +235,7 @@
                 <p data-v11="f6_d">فيديو وبطاقة تخرج بتصميم شخصي.</p>
               </div>
               <div class="v11-feat-media">
-                <img src="./assets/landing/feat-my-moment.webp" alt="Personalized graduation video and keepsake card" loading="lazy">
+                <img src="./assets/landing/feat-my-moment.webp" width="800" height="450" alt="Personalized graduation video and keepsake card" loading="lazy">
               </div>
             </button>
           </div>
@@ -249,33 +248,33 @@
           <h2 class="v11-sec-heading" data-v11="roles_h2">لكل شخص رحلته الخاصة</h2>
           <div class="v11-roles-grid">
             <button type="button" class="v11-role-card is-primary" id="landing-grad-btn">
-              <img class="v11-role-bg" src="./assets/landing/role-graduate.webp" alt="Saudi KFUPM graduate in white thobe, white ghutra, black agal and black bisht" loading="lazy">
+              <img class="v11-role-bg" src="./assets/landing/role-graduate.webp" width="1024" height="576" alt="Saudi KFUPM graduate in white thobe, white ghutra, black agal and black bisht" loading="lazy">
               <div class="v11-role-scrim" aria-hidden="true"></div>
               <div class="v11-role-body">
                 <div class="v11-role-title-row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.8 2.7 3 6 3s6-1.2 6-3v-5"/><path d="M22 10v6"/></svg>
+                  <svg class="v11-role-ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.8 2.7 3 6 3s6-1.2 6-3v-5"/><path d="M22 10v6"/></svg>
                   <h3 data-v11="r_grad_t">رحلة الخريج</h3>
                 </div>
                 <p data-v11="r_grad_d">11 محطة تفاعلية ترافقك حتى لحظة تخرجك.</p>
                 <span class="v11-role-cta">
                   <span data-v11="r_grad_btn">ابدأ كخريج</span>
-                  <svg class="v11-btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
+                  <svg class="v11-btn-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
                 </span>
               </div>
             </button>
 
             <button type="button" class="v11-role-card" id="landing-guest-btn">
-              <img class="v11-role-bg" src="./assets/landing/role-guest.webp" alt="Saudi guests arriving at KFUPM graduation campus" loading="lazy">
+              <img class="v11-role-bg" src="./assets/landing/role-guest.webp" width="1024" height="576" alt="Saudi guests arriving at KFUPM graduation campus" loading="lazy">
               <div class="v11-role-scrim" aria-hidden="true"></div>
               <div class="v11-role-body">
                 <div class="v11-role-title-row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  <svg class="v11-role-ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                   <h3 data-v11="r_guest_t">رحلة الضيف</h3>
                 </div>
                 <p data-v11="r_guest_d">دليل مبسط من وصولك إلى الجامعة حتى لقاء خريجك بعد الحفل.</p>
                 <span class="v11-role-cta">
                   <span data-v11="r_guest_btn">ابدأ كضيف</span>
-                  <svg class="v11-btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
+                  <svg class="v11-btn-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
                 </span>
               </div>
             </button>
@@ -285,7 +284,7 @@
 
       <!-- SECTION 7: CINEMATIC GRADUATION ENDING -->
       <section class="v11-ending v11-reveal" id="v11-ending">
-        <img class="v11-ending-bg" src="./assets/landing/ending-ceremony.webp" alt="Nighttime KFUPM graduation stadium atmosphere" loading="lazy">
+        <img class="v11-ending-bg" src="./assets/landing/ending-ceremony.webp" width="1600" height="900" alt="Nighttime KFUPM graduation stadium atmosphere" loading="lazy">
         <div class="v11-ending-scrim" aria-hidden="true"></div>
         <div class="v11-ending-inner">
           <div class="v11-ending-box">
@@ -293,7 +292,7 @@
             <p data-v11="end_sub">دعنا نهتم بتفاصيل رحلتك، لتستمتع أنت بيوم تخرجك.</p>
             <button type="button" class="v11-btn-primary" id="v11-ending-cta">
               <span data-v11="end_btn">ابدأ رحلة التخرج الآن</span>
-              <svg class="v11-btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
+              <svg class="v11-btn-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
             </button>
           </div>
         </div>
@@ -329,7 +328,7 @@
 
             <div class="v11-footer-art" aria-hidden="true">
               <!-- Architectural thin-line KFUPM Water Tower & palm trees illustration -->
-              <svg viewBox="0 0 260 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <svg class="v11-tower-art" width="240" height="130" viewBox="0 0 260 140" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M10 128 C65 114, 118 134, 178 122 C210 116, 236 120, 255 126" stroke="#B4F02E" stroke-opacity="0.45" stroke-width="1.2"/>
                 <path d="M2 135 C75 124, 140 138, 258 130" stroke="#A3F038" stroke-opacity="0.22" stroke-width="1"/>
                 <!-- KFUPM Water Tower outline -->
@@ -386,8 +385,8 @@
     </section>
 
     <!-- ==================== PREMIUM GUEST EXPERIENCE (ISOLATED: ENTRY + PERSONAL HOME + 5 STATIONS + SIMPLE MODE) ==================== -->
-    <section id="view-guest" class="app-view" style="padding:20px 0 88px;" hidden>
-      <div class="container" id="guest-host"></div>
+    <section id="view-guest" class="app-view vg-view-full" hidden>
+      <div class="vg-container" id="guest-host"></div>
     </section>
 
     <!-- ==================== FULL-VIEWPORT 3D GLB CAMPUS & JOURNEY MAP ==================== -->
@@ -437,7 +436,7 @@
               <span class="jd-title" id="jd-title">الخروج من الموقف 59 إلى محطة الحافلة</span>
             </div>
             <div class="jd-controls">
-              <button type="button" class="btn btn-primary btn-sm" id="jd-play-btn">⏸</button>
+              <button type="button" class="btn btn-primary btn-sm" id="jd-play-btn"></button>
               <button type="button" class="btn btn-sm" id="jd-speed-btn">1x</button>
               <button type="button" class="sq-btn" id="jd-toggle-btn" style="width:32px;height:32px;" title="طي / توسيع">▼</button>
             </div>
@@ -449,10 +448,10 @@
               <span id="jd-pct" style="font-size:0.74rem;font-weight:800;color:var(--lime);min-width:36px;text-align:end;">0%</span>
             </div>
             <div class="jd-steps-row" id="jd-steps-row">
-              <button type="button" class="jd-step-btn active" data-jstep="0"><span class="jd-ico">🅿️</span><span data-jlabel="0">1. الموقف</span></button>
-              <button type="button" class="jd-step-btn" data-jstep="1"><span class="jd-ico">🚌</span><span data-jlabel="1">2. الحافلة</span></button>
-              <button type="button" class="jd-step-btn" data-jstep="2"><span class="jd-ico">🚶</span><span data-jlabel="2">3. المشي للاستاد</span></button>
-              <button type="button" class="jd-step-btn" data-jstep="3"><span class="jd-ico">🎓</span><span data-jlabel="3">4. المقعد والجلوس</span></button>
+              <button type="button" class="jd-step-btn active" data-jstep="0"><span class="jd-ico"></span><span data-jlabel="0">1. الموقف</span></button>
+              <button type="button" class="jd-step-btn" data-jstep="1"><span class="jd-ico"></span><span data-jlabel="1">2. الحافلة</span></button>
+              <button type="button" class="jd-step-btn" data-jstep="2"><span class="jd-ico"></span><span data-jlabel="2">3. المشي للاستاد</span></button>
+              <button type="button" class="jd-step-btn" data-jstep="3"><span class="jd-ico"></span><span data-jlabel="3">4. المقعد والجلوس</span></button>
             </div>
           </div>
         </div>
@@ -755,6 +754,8 @@
   function go(view, opts = {}) {
     if (activeWidgetCtrl) { activeWidgetCtrl.destroy(); activeWidgetCtrl = null; }
     if (view !== 'home' && window.KFUPathLandingV11) window.KFUPathLandingV11.cleanupSim();
+    if (view !== 'guest' && window.KFUPathGuestV12) window.KFUPathGuestV12.clearGuestTimers();
+    if (view !== 'map' && window.KFUPath3DUI && window.KFUPath3DUI.closeBusStationPanel) window.KFUPath3DUI.closeBusStationPanel();
     activeView = view;
     if (view === 'home') state.role = 'public';
     if (view === 'graduate') state.role = 'graduate';
@@ -767,10 +768,16 @@
 
     if (view === 'graduate') {
       if (opts.station) activeStation = opts.station;
+      if (window.ensureThreeLoaded && !window.THREE) {
+        window.ensureThreeLoaded().then(() => { if (activeView === 'graduate') renderGraduate(); }).catch(() => {});
+      }
       renderGraduate();
     } else if (view === 'guest') {
       renderGuestExperience();
     } else if (view === 'map') {
+      if (window.ensureThreeLoaded && !window.THREE) {
+        window.ensureThreeLoaded().then(() => { if (activeView === 'map') initMapView(); }).catch(() => {});
+      }
       initMapView();
       if (opts.focus) flyToLocation(opts.focus);
       const backBtn = document.getElementById('map-back-role-btn');
@@ -782,380 +789,93 @@
   }
 
   // ==================== PREMIUM GUEST EXPERIENCE (ENTRY + PERSONAL HOME + 5 STATIONS + RADAR + SIMPLE MODE) ====================
+  function downloadGuestInvitationPNG(grad, slotNum, invNum) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 1080; c.height = 640;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 1080, 640);
+      g.addColorStop(0, '#04160d'); g.addColorStop(1, '#0b3420');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 640);
+      ctx.strokeStyle = '#a3f038'; ctx.lineWidth = 6; ctx.strokeRect(24, 24, 1032, 592);
+      ctx.fillStyle = '#a3f038'; ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('KFUPath · KFUPM BATCH 57 GRADUATION INVITATION', 60, 88);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 48px sans-serif';
+      ctx.fillText(isAr() ? grad.name_ar : grad.name_en, 60, 195);
+      ctx.fillStyle = '#86efac'; ctx.font = '28px sans-serif';
+      ctx.fillText(`${isAr() ? grad.college_ar : grad.college_en} (${grad.college_code})`, 60, 250);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '24px sans-serif';
+      ctx.fillText(isAr() ? 'التاريخ: الخميس 15 أبريل 2027 · الساعة 8:00 مساءً' : 'Date: Thu, Apr 15, 2027 · 8:00 PM', 60, 340);
+      ctx.fillText(isAr() ? 'الموقع: الاستاد الرياضي (مبنى 36) · مدرجات الضيوف (جلوس حر)' : 'Venue: KFUPM Stadium (B36) · Guest Stands (Free Seating)', 60, 390);
+      ctx.fillStyle = '#a3f038'; ctx.font = 'bold 26px monospace';
+      ctx.fillText(`PASS #${slotNum} · ${invNum}`, 60, 470);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '18px sans-serif';
+      ctx.fillText('Prototype digital invitation — distinct from official university admission credentials.', 60, 560);
+      const a = document.createElement('a');
+      a.download = `${invNum}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+      toast(isAr() ? 'تم تحميل بطاقة الدعوة بنجاح' : 'Invitation card downloaded');
+    } catch (e) {
+      toast(isAr() ? 'تعذر تحميل البطاقة على هذا المتصفح' : 'Download unavailable on this browser');
+    }
+  }
+
+  function openQrScannerModal() {
+    const ar = isAr();
+    let modal = document.getElementById('qr-scanner-modal');
+    if (modal) modal.remove();
+    modal = document.createElement('div');
+    modal.id = 'qr-scanner-modal';
+    modal.className = 'modal-backdrop';
+    modal.innerHTML = `
+      <div class="modal-card" style="max-width:440px;text-align:center;">
+        <h3 style="margin:0 0 8px;">${ar ? 'مسح رمز الدعوة (QR)' : 'Scan Invitation QR Code'}</h3>
+        <p style="margin:0 0 16px;color:var(--text-2);font-size:0.9rem;">${ar ? 'وجّه كاميرا هاتفك نحو رمز QR على بطاقة الدعوة، أو جرّب فتح دعوة نموذجية مباشرة.' : 'Point your phone camera at the invitation QR code, or open a sample invitation below.'}</p>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button type="button" class="btn btn-primary" id="qr-sim-ok">${ar ? 'محاكاة مسح QR ناجح (دعوة دفعة 57)' : 'Simulate Successful QR Scan (Batch 57)'}</button>
+          <button type="button" class="btn" id="qr-sim-close">${ar ? 'إغلاق' : 'Close'}</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.querySelector('#qr-sim-ok').addEventListener('click', () => {
+      state.guestInviteGradId = GRADUATES[0].id;
+      state.guestSlotNum = 1;
+      saveState();
+      modal.remove();
+      renderGuestExperience();
+      toast(ar ? 'تم التحقق من رمز الدعوة بنجاح' : 'Invitation QR verified');
+    });
+    modal.querySelector('#qr-sim-close').addEventListener('click', () => modal.remove());
+  }
+
   function renderGuestExperience() {
     if (activeWidgetCtrl) { activeWidgetCtrl.destroy(); activeWidgetCtrl = null; }
     const host = document.getElementById('guest-host');
-
-    // Simplified Accessibility Mode (Elderly-First — 3 Giant Buttons!)
-    if (state.simpleMode) {
-      const grad = getGuestHostGrad();
-      const nextMsg = isAr()
-        ? `توجه الآن إلى مواقف العوائل 59 (الخط الأزرق)، ثم استقل الحافلة إلى نقطة الملعب 1 وادخل من البوابة الجنوبية 4 الميسّرة لكبار السن.`
-        : `Head to Guests Parking Lot 59 (Blue Line), board the shuttle to Stadium Point 1, and enter via Accessible South Gate 4.`;
-      host.innerHTML = `
-        <div class="simple-shell">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="font-size:1.3rem;color:var(--lime);">${isAr()?'الوضع المبسط':'Simple Mode'}</strong>
-            ${grad ? `<span class="badge badge-lime">${esc(isAr()?grad.name_ar:grad.name_en)}</span>` : ''}
-          </div>
-          <button type="button" class="simple-giant-btn" id="sm-where">
-            <svg class="icon-xl" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-            <span>${isAr()?'أين أذهب الآن؟':'Where do I go now?'}</span>
-          </button>
-          <button type="button" class="simple-giant-btn" id="sm-listen">
-            <svg class="icon-xl" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-            <span>${isAr()?'استمع للتعليمات':'Listen to Instructions'}</span>
-          </button>
-          <button type="button" class="simple-giant-btn" id="sm-help">
-            <svg class="icon-xl" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <span>${isAr()?'أحتاج مساعدة':'I Need Help'}</span>
-          </button>
-          <div id="sm-result" style="padding:18px;border-radius:18px;background:#092415;border:2px solid var(--lime);font-size:1.15rem;line-height:1.7;" hidden></div>
-        </div>
-      `;
-      document.getElementById('sm-where').addEventListener('click', () => {
-        const box = document.getElementById('sm-result'); box.hidden = false;
-        box.innerHTML = `<p style="margin:0 0 12px;">${esc(nextMsg)}</p><button type="button" class="btn btn-primary" id="sm-open-map" style="width:100%;min-height:56px;font-size:1.1rem;">${isAr()?'افتح الخريطة الآن':'Open Map Now'}</button>`;
-        document.getElementById('sm-open-map').addEventListener('click', () => go('map', { focus: 'lot-59' }));
+    if (window.KFUPathGuestV12) {
+      window.KFUPathGuestV12.render(host, {
+        state,
+        DATA,
+        GRADUATES,
+        COL_MAP,
+        LOGO_URI,
+        isAr,
+        saveState,
+        go,
+        toast,
+        speakText,
+        openHelp,
+        openQrScannerModal,
+        renderRoleNavbar,
+        getGuestHostGrad,
+        buildInviteUrl,
+        renderRealQr,
+        downloadGuestInvitationPNG
       });
-      document.getElementById('sm-listen').addEventListener('click', () => speakText(nextMsg));
-      document.getElementById('sm-help').addEventListener('click', openHelp);
-      return;
-    }
-
-    // 1. GUEST ENTRY PAGE (QR Scan + WhatsApp Instruction ONLY — NO manual code input!)
-    if (state.guestMode === 'entry') {
-      host.innerHTML = `
-        <div class="guest-entry-card">
-          <div class="guest-entry-art">
-            <img src="${GUEST_CAPS_URI}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0.95;">
-            <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(6,24,14,0.12) 0%, rgba(6,24,14,0.88) 100%);pointer-events:none;"></div>
-            <svg class="floating-cap" width="76" height="76" viewBox="0 0 120 120" fill="none" style="position:relative;z-index:2;opacity:0;">
-              <circle cx="60" cy="60" r="52" stroke="#A3F038" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.5"/>
-              <path d="M96 52L60 36 24 52l36 16 36-16z" fill="rgba(163,240,56,0.22)" stroke="#A3F038" stroke-width="3"/>
-              <path d="M38 59v15c0 6 10 10 22 10s22-4 22-10V59" stroke="#A3F038" stroke-width="3"/>
-              <line x1="96" y1="52" x2="96" y2="74" stroke="#FBBF24" stroke-width="3"/>
-            </svg>
-          </div>
-          <div style="padding:26px 24px;text-align:center;">
-            <img src="${LOGO_URI}" alt="KFUPath" style="height:28px;margin:0 auto 12px;">
-            <h1 style="margin:0 0 8px;font-size:clamp(1.6rem,3vw,2rem);">${isAr()?'أهلاً بضيوف دفعة 57':'Welcome, Batch 57 Guests'}</h1>
-            <p style="margin:0 0 22px;color:var(--text-2);font-size:1rem;">${isAr()?'لحظات جميلة بانتظاركم، ونحن معكم في كل خطوة':'Beautiful moments await you — we are with you at every step'}</p>
-
-            <button type="button" class="btn btn-primary" id="btn-scan-qr" style="width:100%;min-height:58px;font-size:1.06rem;margin-bottom:14px;">
-              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v6h-6"/></svg>
-              <span>${isAr()?'مسح رمز الدعوة (QR)':'Scan Invitation QR Code'}</span>
-            </button>
-
-            <div style="padding:14px;border-radius:16px;background:rgba(4,15,9,0.72);border:1px solid var(--hairline);margin-bottom:16px;font-size:0.86rem;color:var(--text-2);">
-              <strong style="color:#fff;display:block;margin-bottom:4px;">${isAr()?'هل استلمت رابط الدعوة عبر واتساب؟':'Received an invitation link on WhatsApp?'}</strong>
-              <span>${isAr()?'اضغط على الرابط مباشرة من رسالة واتساب لفتح صفحتك الشخصية فوراً بدون تسجيل.':'Tap the WhatsApp link directly to open your personalized page automatically.'}</span>
-              <div style="margin-top:10px;">
-                <button type="button" class="btn btn-lime btn-sm" id="btn-demo-wa-open">${isAr()?'تجربة فتح دعوة واتساب نموذجية (دفعة 57)':'Try Demo WhatsApp Invitation'}</button>
-              </div>
-            </div>
-
-            <button type="button" class="btn" id="btn-public-guest" style="width:100%;">
-              ${isAr()?'المتابعة إلى دليل الضيف العام بدون دعوة':'Continue to Public Guest Guide'}
-            </button>
-          </div>
-        </div>
-      `;
-      document.getElementById('btn-scan-qr').addEventListener('click', openQrScannerModal);
-      document.getElementById('btn-demo-wa-open').addEventListener('click', () => {
-        state.guestInviteGradId = GRADUATES[0].id;
-        state.guestSlotNum = 1;
-        state.guestMode = 'home';
-        saveState();
-        renderGuestExperience();
-        toast(isAr() ? 'تم فتح دعوتك الشخصية عبر رابط واتساب!' : 'Personalized WhatsApp invitation opened!');
-      });
-      document.getElementById('btn-public-guest').addEventListener('click', () => {
-        state.guestInviteGradId = null;
-        state.guestMode = 'home';
-        saveState();
-        renderGuestExperience();
-      });
-      return;
-    }
-
-    // 2. PERSONALIZED GUEST HOMEPAGE (Exact Match to Mockups 3 & 4!)
-    const grad = getGuestHostGrad();
-    const col = grad ? (COL_MAP[grad.college_code] || { name_ar: grad.college_ar, name_en: grad.college_en, color: '#A3F038' }) : null;
-
-    if (state.guestMode === 'home') {
-      host.innerHTML = `
-        <div class="guest-home-card">
-          <div class="guest-home-banner">
-            <img src="${GUEST_CEREMONY_URI}" alt="KFUPM Ceremony" style="width:100%;height:100%;object-fit:cover;object-position:center;">
-          </div>
-          <div style="padding:22px 24px 26px;">
-            <span class="badge badge-lime">${grad ? (isAr()?`دعوة خاصة لحفل التخرج — دفعة 57 (ضيف #${state.guestSlotNum})`:`Personal Invitation — Batch 57 (Guest #${state.guestSlotNum})`) : (isAr()?'دليل الضيف العام — دفعة 57':'Public Guest Guide — Batch 57')}</span>
-            <h1 style="margin:8px 0 6px;font-size:clamp(1.7rem,3.4vw,2.2rem);">${isAr()?'أهلاً وسهلاً بكم':'Welcome!'}</h1>
-            ${grad ? `
-              <p style="margin:0;font-size:1.05rem;color:var(--text-2);">${isAr()?'يسعدنا حضوركم حفل تخرج':'We are delighted to welcome you to celebrate'}</p>
-              <div style="font-size:clamp(1.5rem,3vw,2rem);font-weight:800;color:var(--lime);margin:4px 0;">${esc(isAr()?grad.name_ar:grad.name_en)}</div>
-              <div style="font-size:0.94rem;color:var(--text-2);">${esc(isAr()?col.name_ar:col.name_en)} (${grad.college_code})</div>
-            ` : `<p style="margin:0;color:var(--text-2);">${isAr()?'دليلك السهل للوصول إلى مواقف العوائل والحافلات ومدرجات حفل تخرج دفعة 57.':'Your effortless guide to parking, shuttles, gates, and guest stands.'}</p>`}
-
-            <div class="guest-date-pair">
-              <div class="guest-date-box"><span style="font-size:0.78rem;color:var(--text-3);display:block;">${isAr()?'تاريخ الحفل':'Ceremony Date'}</span><strong style="font-size:1.25rem;">${isAr()?'15 أبريل 2027':'Apr 15, 2027'}</strong></div>
-              <div class="guest-date-box"><span style="font-size:0.78rem;color:var(--text-3);display:block;">${isAr()?'موعد الحفل':'Start Time'}</span><strong style="font-size:1.25rem;">${isAr()?'8:00 م':'8:00 PM'}</strong></div>
-            </div>
-
-            <p style="margin:0 0 16px;font-size:0.86rem;color:var(--text-2);text-align:center;">
-              ${isAr()?'يُنصح بالوصول قبل 5:00 مساءً — الجلوس في مدرجات الضيوف حر بدون حجز مسبق.':'Arrive before 5:00 PM — Guest stand seating is free seating.'}
-            </p>
-
-            <button type="button" class="btn btn-primary" id="gh-start-journey" style="width:100%;min-height:54px;font-size:1.08rem;">
-              ${isAr()?'ابدأ رحلتك إلى الحفل':'Start Your Journey to the Ceremony'}
-            </button>
-
-            <div class="guest-qa-2x2">
-              <button type="button" class="guest-qa-tile" id="gh-inv">
-                <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
-                <span>${isAr()?'دعوتي':'My Invitation'}</span>
-              </button>
-              <button type="button" class="guest-qa-tile" id="gh-park">
-                <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>
-                <span>${isAr()?'موقف سيارتي':'My Parking'}</span>
-              </button>
-              <button type="button" class="guest-qa-tile" id="gh-meet">
-                <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="12" x2="18" y2="6"/></svg>
-                <span>${isAr()?'لقاء الخريج':'Meet Graduate'}</span>
-              </button>
-              <button type="button" class="guest-qa-tile" id="gh-acc">
-                <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="#A3F038" stroke-width="2"><circle cx="12" cy="4" r="2"/><path d="M6 8h12M12 8v5M9 21l3-8 3 8"/></svg>
-                <span>${isAr()?'خدمات كبار السن':'Accessibility'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById('gh-start-journey').addEventListener('click', () => { state.guestMode = 'journey'; state.guestStep = 1; saveState(); renderGuestExperience(); });
-      document.getElementById('gh-inv').addEventListener('click', openGuestInvitationModal);
-      document.getElementById('gh-park').addEventListener('click', () => { state.guestMode = 'journey'; state.guestStep = 1; saveState(); renderGuestExperience(); });
-      document.getElementById('gh-meet').addEventListener('click', () => { state.guestMode = 'journey'; state.guestStep = 5; saveState(); renderGuestExperience(); });
-      document.getElementById('gh-acc').addEventListener('click', () => { state.simpleMode = true; saveState(); renderRoleNavbar(); renderGuestExperience(); });
-      return;
-    }
-
-    // 3. INTERACTIVE 5-STATION GUEST JOURNEY
-    const step = DATA.guestSteps.find((s) => s.id === state.guestStep) || DATA.guestSteps[0];
-    host.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-        <div style="display:flex;gap:6px;overflow-x:auto;">
-          ${DATA.guestSteps.map((s) => `<button type="button" class="chip" data-gst="${s.id}" aria-pressed="${s.id===step.id}">${s.id}. ${esc(isAr()?s.title_ar:s.title_en)}</button>`).join('')}
-        </div>
-        <button type="button" class="btn btn-sm" id="gj-back-home">${isAr()?'صفحة الترحيب':'Welcome Home'}</button>
-      </div>
-      <article class="station-stage">
-        <span class="badge badge-lime">${isAr()?`المحطة ${step.id} من 5`:`Station ${step.id} of 5`}</span>
-        <h2 style="margin:6px 0 4px;font-size:1.5rem;">${esc(isAr()?step.title_ar:step.title_en)}</h2>
-        <p style="margin:0 0 14px;color:var(--text-2);">${esc(isAr()?step.short_ar:step.short_en)}</p>
-        <div id="gj-visual"></div>
-        <div style="display:flex;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px solid var(--hairline);">
-          <button type="button" class="btn btn-sm" id="gj-p" ${step.id===1?'disabled':''}>${isAr()?'السابقة':'Prev'}</button>
-          <button type="button" class="btn btn-primary btn-sm" id="gj-n" ${step.id===5?'disabled':''}>${isAr()?'التالية':'Next'}</button>
-        </div>
-      </article>
-    `;
-    document.getElementById('gj-back-home').addEventListener('click', () => { state.guestMode = 'home'; saveState(); renderGuestExperience(); });
-    host.querySelectorAll('[data-gst]').forEach((b) => b.addEventListener('click', () => { state.guestStep = Number(b.dataset.gst); saveState(); renderGuestExperience(); }));
-    document.getElementById('gj-p').addEventListener('click', () => { if (state.guestStep>1) { state.guestStep--; saveState(); renderGuestExperience(); } });
-    document.getElementById('gj-n').addEventListener('click', () => { if (state.guestStep<5) { state.guestStep++; saveState(); renderGuestExperience(); } });
-
-    const vis = document.getElementById('gj-visual');
-    if (step.id === 1) {
-      // Guest Station 1: Interactive 3D Parking + Save Car Location (ReturnPath)
-      const guestLots = sim.lots.filter((l) => ['lot-59','lot-consulate','lot-74'].includes(l.id));
-      vis.innerHTML = `
-        <div class="station-visual-hero">
-          <div id="g-park-3d" style="height:230px;"></div>
-          <div style="padding:16px;">
-            <div class="lots-grid" style="margin-bottom:14px;">
-              ${guestLots.map((l) => {
-                const pct = Math.round(l.ratio * 100);
-                return `<div class="lot-tile">
-                  <div style="display:flex;justify-content:space-between;"><strong>${esc(l.code)}</strong><span class="badge">${pct}%</span></div>
-                  <div class="lot-bar"><div style="width:${pct}%;background:${l.color};"></div></div>
-                  <div style="font-size:0.78rem;color:var(--text-2);">${isAr()?`شاغر ${l.free} / ${l.capacity} (محاكاة)`:`${l.free} free / ${l.capacity} (sim)`}</div>
-                  <button type="button" class="btn btn-sm ${state.savedLot===l.id?'btn-primary':'btn-lime'}" data-gsave="${l.id}">${state.savedLot===l.id?(isAr()?'تم حفظ موقع سيارتي ✓':'Car Saved ✓'):(isAr()?'حفظ موقع سيارتي':'Save My Car')}</button>
-                </div>`;
-              }).join('')}
-            </div>
-            <button type="button" class="btn btn-primary btn-sm" id="gp-map">${isAr()?'التوجيه إلى الموقف على الخريطة':'Navigate to Parking on Map'}</button>
-          </div>
-        </div>
-      `;
-      activeWidgetCtrl = mount3DParkingPreview(vis.querySelector('#g-park-3d'));
-      vis.querySelectorAll('[data-gsave]').forEach((b) => b.addEventListener('click', () => { state.savedLot = b.dataset.gsave; saveState(); renderGuestExperience(); toast(isAr()?'تم حفظ موقع سيارتك للعودة بعد الحفل':'Car location saved for return'); }));
-      vis.querySelector('#gp-map').addEventListener('click', () => go('map', { focus: state.savedLot || 'lot-59' }));
-    } else if (step.id === 2) {
-      // Guest Station 2: Shared 54-Bus ShuttleSync with Friendly Arrival Message
-      const rt = sim.routes.find((r) => r.id === (state.savedLot === 'lot-consulate' ? 'PURPLE' : 'BLUE')) || sim.routes[0];
-      const arr = sim.etasForStop(rt.id, rt.stops[0].id);
-      const mins = Math.max(1, Math.round((arr[0]?.eta || 90) / 60));
-      vis.innerHTML = `
-        <div class="station-visual-hero" style="padding:20px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
-            <div>
-              <span class="badge badge-lime">${isAr()?`تصل الحافلة خلال ${mins === 1 ? 'دقيقة' : mins === 2 ? 'دقيقتين' : mins + ' دقائق'}`:`Bus arrives in ${mins} min`}</span>
-              <div style="font-size:1.1rem;font-weight:700;margin-top:6px;">${esc(isAr()?rt.name_ar:rt.name_en)}</div>
-              <div style="font-size:0.84rem;color:var(--text-2);">${isAr()?`الحافلة القادمة: ${arr[0]?.id || 'BUS-01'} (من أسطول 54 حافلة محاكاة)`:`Next bus: ${arr[0]?.id || 'BUS-01'} (54-bus shared sim)`}</div>
-            </div>
-            <button type="button" class="btn btn-primary btn-sm" id="gb-map">${isAr()?'شاهد الحافلات المتحركة على الخريطة':'Watch Moving Buses on Map'}</button>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">${rt.stops.map((s) => `<span class="badge">${esc(isAr()?s.name_ar:s.name_en)}</span>`).join('')}</div>
-        </div>
-      `;
-      vis.querySelector('#gb-map').addEventListener('click', () => go('map', { focus: 'drop-1' }));
-    } else if (step.id === 3) {
-      // Guest Station 3: Stadium Gate Visual + Animated Walking Guide + 3D Explore
-      vis.innerHTML = `
-        <div class="station-visual-hero" style="padding:18px;">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px;">
-            <div class="lot-tile"><strong style="color:var(--lime);">W1</strong><span>${isAr()?'البوابة الغربية 1 (ضيوف فئة 1)':'West Gate 1 (Guests Cat 1)'}</span></div>
-            <div class="lot-tile"><strong style="color:#38BDF8;">N2</strong><span>${isAr()?'البوابة الشمالية 2 (ضيوف فئة 2)':'North Gate 2 (Guests Cat 2)'}</span></div>
-            <div class="lot-tile"><strong style="color:#4ADE80;">S4</strong><span>${isAr()?'البوابة الجنوبية 4 (كبار السن)':'South Gate 4 (Accessible)'}</span></div>
-          </div>
-          <svg viewBox="0 0 600 130" style="width:100%;height:110px;background:#04120B;border-radius:14px;border:1px solid var(--hairline);margin-bottom:12px;">
-            <line x1="60" y1="75" x2="540" y2="75" stroke="#A3F038" stroke-width="4" stroke-dasharray="8 6"/>
-            <circle cx="60" cy="75" r="14" fill="#2563EB"/><text x="60" y="108" text-anchor="middle" fill="#B7D0C1" font-size="11">${isAr()?'نقطة الحافلة':'Shuttle Stop'}</text>
-            <circle cx="540" cy="75" r="16" fill="#A3F038"/><text x="540" y="108" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">${isAr()?'بوابة الإستاد':'Stadium Gate'}</text>
-            <circle r="9" fill="#fff"><animate attributeName="cx" values="60;540;60" dur="6s" repeatCount="indefinite"/><animate attributeName="cy" values="75;75;75" dur="6s" repeatCount="indefinite"/></circle>
-          </svg>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" id="gg-exp">${isAr()?'استكشاف ثلاثي الأبعاد (3D Explore)':'Launch 3D Ground Explore'}</button>
-            <a class="btn btn-lime btn-sm" target="_blank" rel="noopener" href="https://earth.google.com/web/search/26.3046,50.1512">${isAr()?'شاهد البوابة في Google Earth':'View in Google Earth'}</a>
-          </div>
-        </div>
-      `;
-      vis.querySelector('#gg-exp').addEventListener('click', () => go('map', { focus: 'stadium-b36' }));
-    } else if (step.id === 4) {
-      // Guest Station 4: Interactive 3D Stadium highlighting Free Guest Stands
-      activeWidgetCtrl = mountSeatsStadium(vis, null, { guestStandMode: true });
-    } else if (step.id === 5) {
-      // Guest Station 5: Rotating Guest Radar (Exact Match to Mockup 6!) + Return to Saved Car
-      sim.radar.released = true;
-      vis.innerHTML = `
-        <div class="station-visual-hero radar-wrap">
-          <span class="badge badge-warn" style="margin-bottom:12px;">${isAr()?'رادار الضيوف التمثيلي — محاكاة محلية (ليس تتبعاً حياً بين الأجهزة)':'Simulated Guest Radar — Local Demo (Not Cross-Device GPS)'}</span>
-          <svg viewBox="0 0 360 360" style="width:min(320px,100%);height:auto;">
-            <circle cx="180" cy="180" r="150" fill="none" stroke="rgba(163,240,56,0.22)"/>
-            <circle cx="180" cy="180" r="105" fill="none" stroke="rgba(163,240,56,0.28)"/>
-            <circle cx="180" cy="180" r="60" fill="none" stroke="rgba(163,240,56,0.34)"/>
-            <line x1="180" y1="25" x2="180" y2="335" stroke="rgba(163,240,56,0.16)" stroke-dasharray="5 5"/>
-            <line x1="25" y1="180" x2="335" y2="180" stroke="rgba(163,240,56,0.16)" stroke-dasharray="5 5"/>
-            <path class="radar-sweep" d="M180,180 L180,30 A150,150 0 0,1 305,98 Z" fill="rgba(163,240,56,0.18)"/>
-            <path d="M180,180 Q218,128 252,102" fill="none" stroke="#A3F038" stroke-width="3" stroke-dasharray="7 6"/>
-            <!-- You are here -->
-            <circle cx="180" cy="180" r="11" fill="#A3F038" stroke="#fff" stroke-width="2.5"/>
-            <text x="180" y="212" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${isAr()?'أنت هنا':'You'}</text>
-            <!-- Graduate -->
-            <circle cx="252" cy="102" r="13" fill="#C0FF66" stroke="#fff" stroke-width="2.5"/>
-            <text x="252" y="78" text-anchor="middle" fill="#C0FF66" font-size="15" font-weight="800">${isAr()?'الخريج':'Graduate'}</text>
-            <!-- Second Guest -->
-            <circle cx="106" cy="242" r="11" fill="#38BDF8" stroke="#fff" stroke-width="2"/>
-            <text x="106" y="272" text-anchor="middle" fill="#B7D0C1" font-size="13" font-weight="700">${isAr()?'الضيف الآخر':'Guest 2'}</text>
-          </svg>
-          <div class="radar-metrics">
-            <div><span style="font-size:0.8rem;color:var(--text-3);display:block;">${isAr()?'المسافة التقريبية':'Approx. Distance'}</span><strong style="font-size:1.4rem;color:var(--lime);">${isAr()?'120 م':'120 m'}</strong></div>
-            <div><span style="font-size:0.8rem;color:var(--text-3);display:block;">${isAr()?'وقت الوصول':'Walk Time'}</span><strong style="font-size:1.4rem;">${isAr()?'2 دقيقة':'2 min'}</strong></div>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;width:100%;max-width:440px;">
-            <button type="button" class="btn btn-primary" id="gr-meet-map" style="flex:1;">${isAr()?'التوجه إلى نقطة اللقاء':'Navigate to Meeting Point'}</button>
-            <button type="button" class="btn btn-lime" id="gr-car-map">${isAr()?'العودة لسيارتي':'Return to My Car'}</button>
-          </div>
-        </div>
-      `;
-      vis.querySelector('#gr-meet-map').addEventListener('click', () => go('map', { focus: 'water-tower' }));
-      vis.querySelector('#gr-car-map').addEventListener('click', () => go('map', { focus: state.savedLot || 'lot-59' }));
     }
   }
 
-  // Interactive 3D Parking Mini-Scene (Guest Station 1)
-  function mount3DParkingPreview(host) {
-    if (!window.THREE) return { destroy: () => {} };
-    let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { return { destroy: () => {} }; }
-    host.innerHTML = ''; renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2)); renderer.setSize(host.clientWidth||580, 230); host.appendChild(renderer.domElement);
-    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05160d);
-    const camera = new THREE.PerspectiveCamera(44, (host.clientWidth||580)/230, 0.1, 120);
-    camera.position.set(16, 14, 18); camera.lookAt(0, 0, 0);
-    scene.add(new THREE.AmbientLight(0xdaf7e6, 0.9)); const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(14,24,14); scene.add(sun);
-    const tarmac = new THREE.Mesh(new THREE.BoxGeometry(24,0.4,16), new THREE.MeshStandardMaterial({ color: 0x122b1e })); tarmac.position.y = -0.2; scene.add(tarmac);
-    const carCols = [0x2563eb, 0x9333ea, 0xa3f038, 0xe2e8f0, 0x38bdf8];
-    const parked = [];
-    for (let r = -1; r <= 1; r += 2) {
-      for (let c = -3; c <= 3; c++) {
-        if ((r === 1 && c === 0) || (r === -1 && c === 2)) continue; // open spaces!
-        const car = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 3.0), new THREE.MeshStandardMaterial({ color: carCols[Math.abs(c+r)%carCols.length] }));
-        car.position.set(c * 2.8, 0.4, r * 4.2); scene.add(car); parked.push(car);
-      }
-    }
-    const movingCar = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.9, 1.6), new THREE.MeshStandardMaterial({ color: 0xa3f038 }));
-    movingCar.position.set(-10, 0.45, 0); scene.add(movingCar);
-    let t = 0, raf = null;
-    const loop = () => {
-      t += 0.015;
-      movingCar.position.x = Math.sin(t) * 8.5;
-      camera.position.x = 16 + Math.sin(t * 0.4) * 3;
-      camera.lookAt(0, 0, 0);
-      renderer.render(scene, camera);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return { destroy: () => { cancelAnimationFrame(raf); renderer.dispose(); } };
-  }
-
-  // ==================== CAMERA QR SCANNER MODAL (WITH IMAGE UPLOAD FALLBACK, NO MANUAL CODE INPUT!) ====================
-  function openQrScannerModal() {
-    const modal = document.getElementById('wallet-modal');
-    let stream = null;
-    const stopCam = () => { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } };
-    document.getElementById('wallet-modal-content').innerHTML = `
-      <div class="wallet-card" role="dialog" aria-modal="true" style="padding:20px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <strong>${isAr()?'مسح رمز الدعوة (QR)':'Scan Invitation QR Code'}</strong>
-          <button type="button" class="sq-btn" id="qr-close">✕</button>
-        </div>
-        <div style="position:relative;border-radius:16px;overflow:hidden;background:#030E08;border:1px solid var(--hairline-lime);height:210px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
-          <video id="qr-video" playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;" hidden></video>
-          <div id="qr-status" style="padding:16px;text-align:center;font-size:0.86rem;color:var(--text-2);">${isAr()?'اضغط تشغيل الكاميرا لمسح رمز QR أو ارفع صورة الدعوة.':'Start camera to scan QR or upload invitation image.'}</div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <button type="button" class="btn btn-primary btn-sm" id="qr-start-cam">${isAr()?'تشغيل كاميرا الجهاز':'Start Device Camera'}</button>
-          <label class="btn btn-lime btn-sm" style="cursor:pointer;">
-            <span>${isAr()?'رفع صورة رمز الدعوة (بديل الكاميرا)':'Upload QR Image (Fallback)'}</span>
-            <input type="file" id="qr-file-inp" accept="image/*" hidden>
-          </label>
-          <button type="button" class="btn btn-sm" id="qr-sim-scan">${isAr()?'محاكاة مسح دعوة صالحة (للعرض التجريبي)':'Simulate Valid QR Scan (Demo)'}</button>
-        </div>
-      </div>
-    `;
-    modal.hidden = false;
-    const closeAll = () => { stopCam(); modal.hidden = true; };
-    document.getElementById('qr-close').addEventListener('click', closeAll);
-    document.getElementById('qr-start-cam').addEventListener('click', async () => {
-      const st = document.getElementById('qr-status'), vid = document.getElementById('qr-video');
-      if (!navigator.mediaDevices?.getUserMedia) { st.textContent = isAr()?'الكاميرا غير مدعومة — استخدم رفع الصورة أو المحاكاة':'Camera unavailable — use upload or demo'; return; }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        vid.srcObject = stream; vid.hidden = false; st.hidden = true;
-      } catch (e) {
-        st.textContent = isAr()?'تم رفض إذن الكاميرا — يمكنك رفع صورة رمز الدعوة أدناه.':'Camera permission denied — upload QR image below.';
-      }
-    });
-    const finishScan = () => {
-      closeAll();
-      state.guestInviteGradId = GRADUATES[0].id; state.guestSlotNum = 1; state.guestMode = 'home'; saveState();
-      renderGuestExperience(); toast(isAr()?'تم التعرف على الدعوة بنجاح!':'Invitation verified!');
-    };
-    document.getElementById('qr-file-inp').addEventListener('change', (e) => { if (e.target.files?.[0]) finishScan(); });
-    document.getElementById('qr-sim-scan').addEventListener('click', finishScan);
-  }
-
-  // ==================== LUXURY DIGITAL GUEST INVITATION MODAL (APPLE WALLET + REAL QR!) ====================
   function openGuestInvitationModal() {
     const grad = getGuestHostGrad() || GRADUATES[0];
     const col = COL_MAP[grad.college_code] || { color: '#A3F038', name_ar: grad.college_ar, name_en: grad.college_en };
@@ -1302,7 +1022,7 @@
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             <button type="button" class="btn btn-sm ${mode === '3d' ? 'btn-primary' : ''}" id="st-3d">3D GLB</button>
             <button type="button" class="btn btn-sm ${mode === '2d' ? 'btn-primary' : ''}" id="st-2d">2D</button>
-            ${!guestStandMode ? `<button type="button" class="btn btn-sm btn-lime" id="st-play">${playing ? (isAr() ? '⏸ إيقاف المسيرة' : '⏸ Pause March') : (isAr() ? '▶ تشغيل المسيرة' : '▶ Play March')}</button>` : ''}
+            ${!guestStandMode ? `<button type="button" class="btn btn-sm btn-lime" id="st-play">${playing ? (isAr() ? 'إيقاف المسيرة' : 'Pause March') : (isAr() ? 'تشغيل المسيرة' : 'Play March')}</button>` : ''}
           </div>
         </div>
         ${!guestStandMode ? `<div style="display:flex;gap:5px;overflow-x:auto;padding:8px 12px;background:rgba(4,16,9,0.65);border-bottom:1px solid var(--hairline);scrollbar-width:none;">
@@ -1321,7 +1041,7 @@
               <button type="button" class="chip" data-cam="${guestStandMode ? 'gueststand' : 'seatpov'}" aria-pressed="${autoFlyToSeat || guestStandMode}">${guestStandMode ? (isAr() ? '👨‍👩‍👧 مدرج الضيوف' : '👨‍👩‍👧 Guest Stand') : (isAr() ? '💺 اجلس في مقعدي' : '💺 Sit in My Chair')}</button>
               <button type="button" class="chip" data-cam="mysection" aria-pressed="false">${isAr() ? '🎯 منطقتي' : '🎯 My Zone'}</button>
               <button type="button" class="chip" data-cam="stage" aria-pressed="false">${isAr() ? '🎤 المنصة' : '🎤 Stage'}</button>
-              ${!guestStandMode ? `<button type="button" class="chip" data-cam="follow" aria-pressed="false">${isAr() ? '🚶 تتبع المسيرة' : '🚶 Follow March'}</button>` : ''}
+              ${!guestStandMode ? `<button type="button" class="chip" data-cam="follow" aria-pressed="false">${isAr() ? 'تتبع المسيرة' : 'Follow March'}</button>` : ''}
             </div>
           </div>
         </div>
@@ -1488,7 +1208,7 @@
         } else if (preset === 'follow') {
           playing = true;
           const pb = host.querySelector('#st-play');
-          if (pb) pb.textContent = isAr() ? '⏸ إيقاف المسيرة' : '⏸ Pause March';
+          if (pb) pb.textContent = isAr() ? 'إيقاف المسيرة' : 'Pause March';
         } else {
           targetPos.set(0, 2, 0);
           yaw = 0.72; pitch = 0.56; dist = 58;
@@ -1575,7 +1295,7 @@
     });
     host.querySelector('#st-play')?.addEventListener('click', (e) => {
       playing = !playing;
-      e.target.textContent = playing ? (isAr() ? '⏸ إيقاف المسيرة' : '⏸ Pause March') : (isAr() ? '▶ تشغيل المسيرة' : '▶ Play March');
+      e.target.textContent = playing ? (isAr() ? 'إيقاف المسيرة' : 'Pause March') : (isAr() ? 'تشغيل المسيرة' : 'Play March');
       if (!playing && threeObj) threeObj.syncSeatHighlight();
     });
     host.querySelectorAll('[data-stcol]').forEach((b) => b.addEventListener('click', () => {
@@ -1930,6 +1650,8 @@
     { id: 'univ-entrance-parking',  code_ar: 'بوابة المواقف',    code_en: 'Parking Entrance',  pin: '' },
     { id: 'parking-4f',             code_ar: 'مبنى المواقف 59',  code_en: '4F Parking (P59)',  pin: '' },
     { id: 'parking-outdoor',        code_ar: 'المواقف P2',       code_en: 'Outdoor Lot P2',    pin: '' },
+    { id: 'bus-stop-p4f',           code_ar: 'محطة موقف 59',     code_en: 'P59 Bus Station',   pin: '' },
+    { id: 'bus-stop-p2',            code_ar: 'محطة المواقف P2',  code_en: 'P2 Bus Station',    pin: '' },
     { id: 'bus-stop-stadium',       code_ar: 'محطة الاستاد',     code_en: 'Stadium Bus Hub',   pin: '' },
     { id: 'gate-3',                 code_ar: 'بوابة الاستاد 3',  code_en: 'Stadium Gate 3',    pin: '' },
     { id: 'stadium-b36',            code_ar: 'الاستاد B36',      code_en: 'Stadium B36',       pin: '' },
@@ -2010,7 +1732,7 @@
     if (badge) badge.textContent = `${jState.stepIdx + 1} / 4`;
     if (title) title.textContent = ar ? st.title_ar : st.title_en;
     if (desc) desc.textContent = ar ? st.desc_ar : st.desc_en;
-    if (playBtn) playBtn.textContent = jState.playing ? (ar ? '⏸ إيقاف' : '⏸ Pause') : (ar ? '▶ تشغيل' : '▶ Play');
+    if (playBtn) playBtn.textContent = jState.playing ? (ar ? 'إيقاف' : 'Pause') : (ar ? 'تشغيل' : 'Play');
     if (speedBtn) speedBtn.textContent = `${jState.speed}x`;
     if (searchEl) searchEl.placeholder = ar ? 'ابحث: موقف 59، البرج، الملعب، مقعدي...' : 'Search: Parking 59, Tower, Stadium, Seat...';
     document.querySelectorAll('[data-jlabel]').forEach((el) => {
@@ -2044,6 +1766,11 @@
     const ok = window.kfupmEngine.mountTo(host, {
       labelsEl: labelsHost,
       showLabels: true,
+      onSelectBusStation: (stationId) => {
+        if (window.KFUPath3DUI && window.KFUPath3DUI.openBusStationPanel) {
+          window.KFUPath3DUI.openBusStationPanel(stationId, document.getElementById('view-map'));
+        }
+      },
       onLoadProgress: (pct) => {
         if (loaderText) loaderText.textContent = isAr() ? `جاري تحميل نموذج الحرم 3D (GLB)... ${pct}%` : `Loading 3D Campus GLB... ${pct}%`;
       },

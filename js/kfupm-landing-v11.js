@@ -1,10 +1,42 @@
-/* KFUPath V11 — Premium Landing Page Controller
- * Handles bilingual EN/AR synchronization, scroll-reveal animations,
- * stat count-up, sticky navbar state, lazy-loaded 3D campus showcase flyover,
- * and interactive feature/role/footer actions without duplicating GLB loads.
+/* KFUPath V11 — Premium Landing Page Controller (Safari & iPad Optimized)
+ * - Lazy-loads Three.js r128 + GLTFLoader ONLY on demand (never blocks initial landing paint)
+ * - Reuses single shared KFUPMCampus3D / GLB model without duplicate loops
+ * - Pauses off-screen animations via IntersectionObserver
+ * - Full bilingual AR (RTL) & EN (LTR) sync
  */
 (function (global) {
   'use strict';
+
+  // On-demand Three.js + GLTFLoader loader (zero render-blocking scripts on landing load)
+  let threePromise = null;
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing && existing.dataset.loaded === '1') { resolve(); return; }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => { s.dataset.loaded = '1'; resolve(); };
+      s.onerror = () => reject(new Error('Failed to load ' + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  global.ensureThreeLoaded = function ensureThreeLoaded() {
+    if (typeof global.THREE !== 'undefined' && global.THREE.GLTFLoader) {
+      return Promise.resolve(global.THREE);
+    }
+    if (!threePromise) {
+      threePromise = loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')
+        .then(() => loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'))
+        .then(() => global.THREE)
+        .catch((err) => {
+          threePromise = null;
+          throw err;
+        });
+    }
+    return threePromise;
+  };
 
   const V11_COPY = {
     ar: {
@@ -27,6 +59,7 @@
       campus_btn_sim: 'شاهد المحاكاة',
       campus_btn_map: 'استكشف الخريطة',
       campus_sim_badge: 'محاكاة عامة للحرم الجامعي 3D — بدون تسجيل دخول',
+      campus_sim_loading: 'جاري تحميل مجسم الحرم الجامعي 3D...',
       campus_sim_pause: 'إيقاف مؤقت',
       campus_sim_play: 'تشغيل',
       campus_sim_replay: 'إعادة الجولة',
@@ -99,6 +132,7 @@
       campus_btn_sim: 'Watch the Simulation',
       campus_btn_map: 'Explore the Campus',
       campus_sim_badge: 'Public 3D Campus Flyover — No Login Required',
+      campus_sim_loading: 'Loading 3D Campus Model...',
       campus_sim_pause: 'Pause',
       campus_sim_play: 'Play',
       campus_sim_replay: 'Replay Tour',
@@ -153,7 +187,6 @@
     }
   };
 
-  // Cinematic 10-landmark public flyover waypoints over assets/kfupm_campus_map.glb
   const FLYOVER_STOPS = [
     { ar: 'برج جامعة الملك فهد الأيقوني', en: 'KFUPM Iconic Water Tower', cam: [-115, 52, 42], target: [-87, 18, -87] },
     { ar: 'بوابات الجامعة الرئيسية', en: 'KFUPM University Entrance Gates', cam: [110, 32, 68], target: [60, 6, 40] },
@@ -199,7 +232,7 @@
       const target = Number(el.getAttribute('data-count'));
       if (!Number.isFinite(target)) return;
       if (reduced) { el.textContent = String(target); return; }
-      const dur = 950;
+      const dur = 850;
       const start = performance.now();
       function step(now) {
         const p = Math.min(1, (now - start) / dur);
@@ -214,9 +247,14 @@
 
   function setupScrollObservers() {
     const topbar = document.querySelector('.topbar');
+    let ticking = false;
     const onScroll = () => {
-      if (!topbar) return;
-      topbar.classList.toggle('is-scrolled', window.scrollY > 28);
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        if (topbar) topbar.classList.toggle('is-scrolled', window.scrollY > 28);
+        ticking = false;
+      });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -228,10 +266,18 @@
           if (entry.isIntersecting) {
             entry.target.classList.add('is-visible');
             if (entry.target.id === 'v11-stats') animateCounters();
-            io.unobserve(entry.target);
+          }
+          // Pause decorative timeline animations when outside viewport
+          if (entry.target.id === 'v11-timeline') {
+            entry.target.classList.toggle('is-in-view', entry.isIntersecting);
+          }
+          // Pause live 3D flyover if scrolled out of view
+          if (entry.target.id === 'v11-campus-3d' && landing3DEngine && !entry.isIntersecting) {
+            landing3DPlaying = false;
+            applyLandingCopy();
           }
         });
-      }, { threshold: 0.14 });
+      }, { threshold: 0.1 });
       reveals.forEach((el) => io.observe(el));
     } else {
       reveals.forEach((el) => el.classList.add('is-visible'));
@@ -239,12 +285,13 @@
     }
   }
 
+  let simStopTimer = null;
+  let simStopIdx = 0;
+
   function destroyPublicSim() {
     landing3DPlaying = false;
+    if (simStopTimer) { clearInterval(simStopTimer); simStopTimer = null; }
     if (landing3DRaf) { cancelAnimationFrame(landing3DRaf); landing3DRaf = null; }
-    if (landing3DEngine && typeof landing3DEngine.destroy === 'function') {
-      try { landing3DEngine.destroy(); } catch (_) {}
-    }
     landing3DEngine = null;
     const liveWrap = document.getElementById('v11-sim-live');
     const previewWrap = document.getElementById('v11-sim-preview');
@@ -252,34 +299,19 @@
     if (previewWrap) previewWrap.hidden = false;
   }
 
-  function stepPublicFlyover(now) {
+  function applyFlyoverStop(idx, instant) {
+    const stop = FLYOVER_STOPS[idx % FLYOVER_STOPS.length];
+    const cap = document.getElementById('v11-sim-caption');
+    if (cap) cap.textContent = currentLang() === 'ar' ? stop.ar : stop.en;
+    if (global.kfupmEngine && typeof global.kfupmEngine.flyTo === 'function') {
+      global.kfupmEngine.flyTo(stop.target[0], stop.target[1], stop.target[2], stop.cam[0], stop.cam[1], stop.cam[2], Boolean(instant));
+    }
+  }
+
+  function stepPublicFlyover() {
     if (!landing3DEngine) return;
-    if (landing3DPlaying) {
-      landing3DTime += 0.008;
-      const total = FLYOVER_STOPS.length;
-      const idx = Math.floor(landing3DTime) % total;
-      const nextIdx = (idx + 1) % total;
-      const frac = landing3DTime - Math.floor(landing3DTime);
-      const t = frac * frac * (3 - 2 * frac);
-      const a = FLYOVER_STOPS[idx];
-      const b = FLYOVER_STOPS[nextIdx];
-      if (landing3DEngine.camera && landing3DEngine.controls) {
-        landing3DEngine.camera.position.set(
-          a.cam[0] + (b.cam[0] - a.cam[0]) * t,
-          a.cam[1] + (b.cam[1] - a.cam[1]) * t,
-          a.cam[2] + (b.cam[2] - a.cam[2]) * t
-        );
-        landing3DEngine.controls.target.set(
-          a.target[0] + (b.target[0] - a.target[0]) * t,
-          a.target[1] + (b.target[1] - a.target[1]) * t,
-          a.target[2] + (b.target[2] - a.target[2]) * t
-        );
-      }
-      const cap = document.getElementById('v11-sim-caption');
-      if (cap) cap.textContent = currentLang() === 'ar' ? a.ar : a.en;
-      if (typeof landing3DEngine.stepFrame === 'function') {
-        landing3DEngine.stepFrame(0.016);
-      }
+    if (landing3DPlaying && !document.hidden && typeof landing3DEngine.stepFrame === 'function') {
+      landing3DEngine.stepFrame(0.016);
     }
     landing3DRaf = requestAnimationFrame(stepPublicFlyover);
   }
@@ -288,47 +320,45 @@
     const previewWrap = document.getElementById('v11-sim-preview');
     const liveWrap = document.getElementById('v11-sim-live');
     const mount = document.getElementById('v11-sim-canvas-host');
+    const cap = document.getElementById('v11-sim-caption');
     if (!liveWrap || !mount) return;
 
     previewWrap.hidden = true;
     liveWrap.hidden = false;
-    landing3DTime = 0;
+    simStopIdx = 0;
     landing3DPlaying = true;
     applyLandingCopy();
+    if (cap) cap.textContent = V11_COPY[currentLang()].campus_sim_loading;
 
     const section = document.getElementById('v11-campus-3d');
     if (section) section.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-    if (typeof global.KFUPMCampus3D === 'function' && typeof global.THREE !== 'undefined') {
-      if (!landing3DEngine) {
-        try {
-          landing3DEngine = new global.KFUPMCampus3D(mount, {
-            glbUrl: './assets/kfupm_campus_map.glb',
-            lang: currentLang(),
-            manualControls: false,
-            autoRotate: false
-          });
-        } catch (err) {
-          if (typeof global.showToast === 'function') {
-            global.showToast(currentLang() === 'ar'
-              ? 'تعذّر تشغيل العرض ثلاثي الأبعاد — يمكنك فتح الخريطة التفاعلية.'
-              : '3D WebGL unavailable — opening interactive campus map.');
-          }
-          destroyPublicSim();
-          return;
+    global.ensureThreeLoaded()
+      .then(() => {
+        if (liveWrap.hidden) return;
+        if (global.kfupmEngine && typeof global.THREE !== 'undefined') {
+          global.kfupmEngine.setLangProvider(() => currentLang());
+          const ok = global.kfupmEngine.mountTo(mount, { showLabels: false, interactive: false });
+          if (!ok) throw new Error('WebGL unavailable');
+          landing3DEngine = global.kfupmEngine;
+          applyFlyoverStop(0, true);
+          if (simStopTimer) clearInterval(simStopTimer);
+          simStopTimer = setInterval(() => {
+            if (!landing3DPlaying || document.hidden) return;
+            simStopIdx = (simStopIdx + 1) % FLYOVER_STOPS.length;
+            applyFlyoverStop(simStopIdx, false);
+          }, 3600);
+          if (landing3DRaf) cancelAnimationFrame(landing3DRaf);
+          landing3DRaf = requestAnimationFrame(stepPublicFlyover);
         }
-      }
-      if (landing3DRaf) cancelAnimationFrame(landing3DRaf);
-      landing3DRaf = requestAnimationFrame(stepPublicFlyover);
-    } else {
-      // Graceful fallback when WebGL / Three.js is unavailable
-      const cap = document.getElementById('v11-sim-caption');
-      if (cap) {
-        cap.textContent = currentLang() === 'ar'
-          ? 'جولة الحرم الجامعي 3D جاهزة — افتح الخريطة التفاعلية للاستكشاف الكامل.'
-          : '3D Campus preview active — open Interactive Map for full exploration.';
-      }
-    }
+      })
+      .catch(() => {
+        if (cap) {
+          cap.textContent = currentLang() === 'ar'
+            ? 'جولة الحرم الجامعي 3D جاهزة — افتح الخريطة التفاعلية للاستكشاف الكامل.'
+            : '3D Campus preview active — open Interactive Map for full exploration.';
+        }
+      });
   }
 
   function handleFeatureAction(feat) {
@@ -405,8 +435,9 @@
       applyLandingCopy();
     });
     bind('v11-sim-replay', () => {
-      landing3DTime = 0;
+      simStopIdx = 0;
       landing3DPlaying = true;
+      applyFlyoverStop(0, false);
       applyLandingCopy();
     });
     bind('v11-sim-close', destroyPublicSim);
@@ -419,13 +450,10 @@
     bind('landing-guest-btn', () => { if (ctxRef) ctxRef.enterGuestFlow(); });
     bind('v11-ending-cta', () => { if (ctxRef) ctxRef.openCasLogin(); });
 
-    // Footer links
     bind('ft-grad-link', () => { if (ctxRef) ctxRef.openCasLogin(); });
     bind('ft-guest-link', () => { if (ctxRef) ctxRef.enterGuestFlow(); });
     bind('ft-map-link', () => { if (ctxRef) ctxRef.go('map'); });
-    bind('ft-acc-link', () => {
-      if (ctxRef) ctxRef.enableAccessibilityGuest();
-    });
+    bind('ft-acc-link', () => { if (ctxRef) ctxRef.enableAccessibilityGuest(); });
     bind('ft-help-link', () => { if (ctxRef) ctxRef.openHelp(); });
   }
 
