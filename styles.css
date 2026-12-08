@@ -2222,7 +2222,7 @@ html[dir="ltr"] .v11-ending-scrim {
 .vg-view-full {
   width: 100%;
   max-width: none !important;
-  padding: 18px 24px 92px;
+  padding: 18px 24px 116px;
   box-sizing: border-box;
   overflow-x: hidden;
 }
@@ -3252,4 +3252,287 @@ html[dir="ltr"] .v11-ending-scrim {
   .vg-a11y-banner { flex-direction: column; align-items: stretch; }
   .vg-a11y-cta { text-align: center; }
   .vg-3d-canvas { height: 260px; }
+}
+
+/* ==========================================================================
+   KFUPath V13 — Simplified Embedded 3D Viewer, Visual Guest Cards, Voice Bar,
+   Global Footer & Fixed Static Bottom-Right Help Button
+   ========================================================================== */
+
+/* Embedded 3D viewer: ONLY bottom-right expand icon + clean caption */
+.k3d-v13-caption {
+  position: absolute;
+  inset-inline-start: 14px;
+  bottom: 14px;
+  max-width: calc(100% - 84px);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(4, 18, 11, 0.84);
+  border: 1px solid rgba(163, 240, 56, 0.28);
+  color: #e8ffbe;
+  font-size: 0.88rem;
+  font-weight: 700;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.k3d-fs-corner-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  left: auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(4, 18, 11, 0.88);
+  border: 1.5px solid rgba(163, 240, 56, 0.55);
+  color: #a3f038;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 8;
+}
+
+.k3d-fs-corner-btn:hover {
+  background: #a3f038;
+  color: #05180d;
+}
+
+.vg-3d-stage-wrap {
+  position: relative;
+}
+
+.vg-3d-loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(4, 18, 11, 0.86);
+  color: #c8ff7a;
+  font-size: 0.92rem;
+  font-weight: 700;
+  z-index: 5;
+}
+
+.vg-3d-loader[hidden] {
+  display: none !important;
+}
+
+/* Visual Guest Homepage Cards (Req #5) */
+.vg-visual-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.vg-vcard {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #082315;
+  border: 1.5px solid rgba(163, 240, 56, 0.24);
+  color: #fff;
+  text-align: start;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.vg-vcard:hover,
+.vg-vcard:focus-visible {
+  transform: translateY(-3px);
+  border-color: #a3f038;
+}
+
+.vg-vcard-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #04140c;
+}
+
+.vg-vcard-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vg-vcard-num {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(4, 18, 11, 0.86);
+  border: 1px solid rgba(163, 240, 56, 0.5);
+  color: #a3f038;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.vg-vcard-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vg-vcard-body strong {
+  font-size: 1.22rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.vg-vcard-body span {
+  font-size: 0.92rem;
+  color: #b7d6c3;
+}
+
+/* Context-Aware Guest Voice Guidance Bar (Req #12) */
+.vg-voice-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.vg-voice-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(163, 240, 56, 0.16);
+  border: 1.5px solid #a3f038;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.94rem;
+  cursor: pointer;
+}
+
+.vg-voice-btn.speaking {
+  background: #a3f038;
+  color: #05180d;
+}
+
+.vg-voice-btn.speaking svg {
+  stroke: #05180d;
+}
+
+.vg-voice-auto-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #d6f0df;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.vg-voice-auto-btn.active {
+  background: rgba(163, 240, 56, 0.22);
+  border-color: #a3f038;
+  color: #e8ffbe;
+}
+
+.vg-voice-fallback {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(6, 30, 18, 0.92);
+  border: 1px solid rgba(163, 240, 56, 0.3);
+  color: #e8ffbe;
+  font-size: 0.95rem;
+}
+
+/* Redesigned Seating Diagram (Req #11) */
+.vg-seat-headline {
+  font-size: 1.18rem !important;
+  font-weight: 800;
+  color: #c8ff7a !important;
+}
+
+.vg-seat-diagram-card {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #04150c;
+  border: 1px solid rgba(163, 240, 56, 0.24);
+  display: flex;
+  justify-content: center;
+}
+
+.vg-seat-svg {
+  width: min(560px, 100%);
+  height: auto;
+}
+
+.vg-lot-card.is-selected {
+  border-color: #a3f038;
+  background: rgba(11, 45, 27, 0.95);
+}
+
+/* Global Footer hidden ONLY in immersive full-screen map mode (Req #17) */
+body.map-fullscreen #v11-footer {
+  display: none !important;
+}
+
+/* Fixed Static Bottom-Right Help Support Button (Req #18 — zero animations, same corner in AR & EN!) */
+.help-fab {
+  position: fixed !important;
+  right: max(18px, env(safe-area-inset-right)) !important;
+  bottom: max(18px, env(safe-area-inset-bottom)) !important;
+  left: auto !important;
+  top: auto !important;
+  z-index: 95 !important;
+  width: 54px !important;
+  height: 54px !important;
+  border-radius: 50% !important;
+  background: #0b3a22 !important;
+  border: 2px solid #a3f038 !important;
+  color: #a3f038 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42) !important;
+  animation: none !important;
+  transition: background 0.16s ease, color 0.16s ease !important;
+  transform: none !important;
+}
+
+.help-fab:hover {
+  background: #a3f038 !important;
+  color: #05180d !important;
+}
+
+.help-fab svg {
+  width: 24px !important;
+  height: 24px !important;
+  animation: none !important;
+}
+
+@media (max-width: 1024px) {
+  .vg-visual-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .vg-visual-grid { grid-template-columns: 1fr; }
 }

@@ -8,7 +8,8 @@
 (function (global) {
   'use strict';
 
-  const GLB_URL = './assets/kfupm_campus_map.glb';
+  const GLB_URL = './assets/kfupm_campus_map.glb?v=13.0';
+  const GLB_CACHE_NAME = 'kfupath-glb-cache-v13';
 
   // Explicit Camera Controller States
   const CAM_STATE = {
@@ -169,10 +170,11 @@
   const BUS_SIM_CONFIG = {
     totalBuses: 54,
     visibleBusLimit: 15, // Distributed realistic visible low-poly models (avoid congestion)
-    cruiseSpeedUnitsPerSec: 11.5, // World units/sec along boulevard
+    cruiseSpeedUnitsPerSec: 10.5, // World units/sec along boulevard
     approachSlowdownDist: 16.0,
     dwellMinSec: 10,
-    dwellMaxSec: 18,
+    dwellMaxSec: 16,
+    minStationHeadwaySec: 85, // Realistic staggered headway (~1.5-2 min) so buses never bunch up
     stations: {
       'bus-stop-p4f': {
         id: 'bus-stop-p4f',
@@ -355,6 +357,24 @@
     }
     if (routeKey === 'gate-5-entry') {
       return [[14, 0.35, 34], [14, 0.35, 28.9], [14, 0.35, 16], [14, 0.35, 4.9], [14, 0.35, -2]];
+    }
+    if (routeKey === 'guest-park-59') {
+      return [[36, 0.35, -134], [36, 0.35, -108], [36, 0.35, -64], [-72, 0.35, -64], [-72, 0.35, 36], [-86, 0.35, 46], [-96, 0.35, 50]];
+    }
+    if (routeKey === 'guest-park-p2') {
+      return [[97, 0.35, 118], [97, 0.35, 86], [97, 0.35, 64], [97, 0.35, 52], [93, 0.35, 47]];
+    }
+    if (routeKey === 'guest-park-pacc') {
+      return [[97, 0.35, 118], [97, 0.35, 86], [66, 0.35, 36], [14, 0.35, 36], [-12, 0.35, 34]];
+    }
+    if (routeKey === 'guest-gate-1-fpv') {
+      return [[-70, 1.72, -14], [-61, 1.72, -14], [-51, 1.72, -14], [-40, 1.72, -14], [-31, 1.72, -14]];
+    }
+    if (routeKey === 'guest-gate-2-fpv') {
+      return [[12, 1.72, -64], [12, 1.72, -55], [12, 1.72, -45], [12, 1.72, -34], [12, 1.72, -25]];
+    }
+    if (routeKey === 'guest-gate-4-fpv') {
+      return [[-12, 1.72, 36], [-12, 1.72, 27], [-12, 1.72, 17], [-12, 1.72, 6], [-12, 1.72, -3]];
     }
     if (routeKey === 'rehearsal') {
       const startPt = gender === 'female' ? [56, 0.35, -24] : [56, 0.35, -4];
@@ -632,13 +652,15 @@
         };
         this.busRoutes[rCfg.id] = routeObj;
 
-        // Stagger buses evenly along the route + stagger initial dwell so buses never bunch up
+        // Stagger buses with realistic headway so at most 1 bus is at a station
         const count = rCfg.count;
         const speed = BUS_SIM_CONFIG.cruiseSpeedUnitsPerSec * rCfg.speedFactor;
         const totalCycleDist = poly.total;
+        const headwaySec = BUS_SIM_CONFIG.minStationHeadwaySec + (rCfg.id === 'PINK' ? 18 : 0);
         for (let k = 0; k < count && busSeq <= BUS_SIM_CONFIG.totalBuses; k++) {
           const busId = `BUS ${String(busSeq).padStart(3, '0')}`;
-          const startDist = ((k + (busSeq % 3) * 0.11) / count) * totalCycleDist;
+          const startDist = ((k * 0.6180339 + (busSeq % 5) * 0.04) % 1.0) * totalCycleDist;
+          const scheduleSlotSec = k * headwaySec + (rCfg.id === 'GREEN' ? 28 : (rCfg.id === 'PINK' ? 52 : 8));
           const dwellSec = Math.max(
             BUS_SIM_CONFIG.dwellMinSec,
             Math.min(BUS_SIM_CONFIG.dwellMaxSec, rCfg.dwellSec + (k % 5) - 2)
@@ -658,6 +680,7 @@
             currentSpeed: speed,
             dwellSec,
             dwellRemaining: 0,
+            scheduleSlotSec,
             state: 'driving', // 'driving' | 'approaching' | 'waiting' | 'boarding' | 'departing'
             atStationId: null,
             lastDepartedStationId: null,
@@ -733,8 +756,9 @@
           b.currentSpeed = b.baseSpeed * speedMult;
           const stepDist = b.currentSpeed * dt;
 
-          if (minAhead <= stepDist + 0.9 && bestStop.stationId !== b.lastDepartedStationId) {
-            // Arrived at station! Stop smoothly at the boarding bay
+          const stationOccupied = this.fleetData.some((other) => other !== b && other.atStationId === bestStop.stationId);
+          if (minAhead <= stepDist + 0.9 && bestStop.stationId !== b.lastDepartedStationId && !stationOccupied) {
+            // Arrived at station! Stop smoothly at the boarding bay (only 1 bus per bay)
             b.dist = bestStop.dist;
             b.atStationId = bestStop.stationId;
             b.dwellRemaining = b.dwellSec;
@@ -802,13 +826,30 @@
       }
 
       results.sort((a, b) => a.etaSec - b.etaSec);
+      const cleaned = [];
+      let arrivedShown = false;
+      let lastEta = 0;
+      for (const item of results) {
+        if (item.arrived) {
+          if (arrivedShown) continue;
+          arrivedShown = true;
+          cleaned.push(item);
+          lastEta = 0;
+        } else {
+          const minGap = cleaned.length === 0 ? 18 : 82;
+          const adjEta = Math.max(item.etaSec, lastEta + minGap);
+          cleaned.push({ ...item, etaSec: adjEta, arrived: false });
+          lastEta = adjEta;
+        }
+        if (cleaned.length >= limit) break;
+      }
       return {
         stationId: stInfo.id,
         name_ar: stInfo.name_ar,
         name_en: stInfo.name_en,
         dest_ar: stInfo.dest_ar,
         dest_en: stInfo.dest_en,
-        arrivals: results.slice(0, limit),
+        arrivals: cleaned,
         totalActiveFleet: this.fleetData.length,
         simulated: true
       };
@@ -1237,14 +1278,41 @@
       if (this.onBusTrackChange) this.onBusTrackChange(null);
     }
 
-    // ==================== LOAD BLENDER GLB ====================
+    // ==================== BACKGROUND GLB PRELOADER & VERSIONED CACHE ====================
+    preloadGLBInBackground() {
+      if (this.loaded || this._glbBufferPromise) return this._glbBufferPromise;
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g')) {
+        return null;
+      }
+      this._glbBufferPromise = (async () => {
+        try {
+          if (typeof caches !== 'undefined') {
+            const cache = await caches.open(GLB_CACHE_NAME);
+            const cached = await cache.match(GLB_URL);
+            if (cached) return await cached.arrayBuffer();
+            const resp = await fetch(GLB_URL, { credentials: 'same-origin' });
+            if (resp && resp.ok) {
+              cache.put(GLB_URL, resp.clone()).catch(() => {});
+              return await resp.arrayBuffer();
+            }
+          }
+          const resp = await fetch(GLB_URL, { credentials: 'same-origin' });
+          if (resp && resp.ok) return await resp.arrayBuffer();
+        } catch (e) {
+          this._glbBufferPromise = null;
+        }
+        return null;
+      })();
+      return this._glbBufferPromise;
+    }
+
+    // ==================== LOAD BLENDER GLB (REUSES PRELOADED BUFFER) ====================
     loadGLB() {
       if (this.loading || this.loaded) return;
       this.loading = true;
       const loader = new THREE.GLTFLoader();
-      loader.load(
-        GLB_URL,
-        (gltf) => {
+      const onParsed = (gltf) => {
           this.glbRoot = gltf.scene;
           this.glbRoot.traverse((obj) => {
             if (obj.name && obj.name.startsWith('NavRoute_')) {
@@ -1285,18 +1353,30 @@
             this._pendingSim = null;
             this.startSimulation(ps.type, ps.profile, ps.callbacks);
           }
-        },
-        (xhr) => {
-          const pct = xhr.total ? Math.min(100, Math.round((xhr.loaded / xhr.total) * 100)) : 50;
-          if (this.onLoadProgress) this.onLoadProgress(pct);
-        },
-        (err) => {
-          this.loading = false;
-          this.loadError = err;
-          console.error('KFUPath GLB load error:', err);
-          if (this.onLoadFail) this.onLoadFail(err);
-        }
-      );
+
+      };
+      const onErr = (err) => {
+        this.loading = false;
+        this.loadError = err;
+        console.error('KFUPath GLB load error:', err);
+        if (this.onLoadFail) this.onLoadFail(err);
+      };
+      const onProg = (xhr) => {
+        const pct = xhr.total ? Math.min(100, Math.round((xhr.loaded / xhr.total) * 100)) : 50;
+        if (this.onLoadProgress) this.onLoadProgress(pct);
+      };
+      if (this._glbBufferPromise) {
+        this._glbBufferPromise.then((buf) => {
+          if (buf && buf.byteLength > 1000) {
+            if (this.onLoadProgress) this.onLoadProgress(96);
+            loader.parse(buf, '', onParsed, onErr);
+          } else {
+            loader.load(GLB_URL, onParsed, onProg, onErr);
+          }
+        }).catch(() => loader.load(GLB_URL, onParsed, onProg, onErr));
+      } else {
+        loader.load(GLB_URL, onParsed, onProg, onErr);
+      }
     }
 
     mountTo(containerEl, opts = {}) {
@@ -1603,6 +1683,22 @@
       this.flyTo(0, 5, -14, 54, 40, 32);
     }
 
+    _highlightGuestSpectatorStands() {
+      this.resetSeatHighlight();
+      Object.entries(this.rig.seatMeshes).forEach(([name, mesh]) => {
+        const orig = this.rig.origMats.get(name);
+        if (!orig) return;
+        const dimMat = Array.isArray(orig) ? orig.map((m) => m.clone()) : orig.clone();
+        const applyDim = (m) => { m.transparent = true; m.opacity = 0.22; };
+        Array.isArray(dimMat) ? dimMat.forEach(applyDim) : applyDim(dimMat);
+        mesh.material = dimMat;
+      });
+      if (this.pulseRing) {
+        this.pulseRing.position.set(0, 5.4, -41.5);
+        this.pulseRing.visible = true;
+      }
+    }
+
     // ==================== SYNCHRONIZED CINEMATIC SIMULATIONS ====================
     startSimulation(type, profile, callbacks = {}) {
       if (!this.loaded) {
@@ -1621,6 +1717,8 @@
       this.sim.seatsHighlighted = false;
       this.sim.onUpdate = callbacks.onUpdate || null;
       this.sim.onComplete = callbacks.onComplete || null;
+      this.sim.autoLoop = Boolean(callbacks.autoLoop);
+      this.sim.holdTimer = 0;
 
       // Exclusive Cinematic Follow control!
       this.camMode = CAM_STATE.CINEMATIC_FOLLOW;
@@ -1637,6 +1735,10 @@
         this.sim.curves = { cDrive, cWalkBus, cBus, cGate, cSeat, cProc };
         this.showPath('parking-drive', profile, { keepCamera: true });
         this.sim.lastPathStageIdx = 0;
+      } else if (type === 'guest-seating-cinematic') {
+        this.hidePath();
+        this.sim.curves = { seatingCinematic: true };
+        this._highlightGuestSpectatorStands();
       } else {
         const curve = this.showPath(type, profile, { keepCamera: true });
         this.sim.curves = { main: curve };
@@ -1950,7 +2052,7 @@
         const u = Math.max(0, Math.min(1, t));
         c.getPointAt(u, tmpP); c.getTangentAt(u, tmpT);
 
-        if (this.sim.type === 'parking-drive') {
+        if (this.sim.type === 'parking-drive' || this.sim.type === 'guest-park-59' || this.sim.type === 'guest-park-p2' || this.sim.type === 'guest-park-pacc') {
           this.carMesh.visible = true;
           const driveU = Math.min(1, u / 0.82);
           c.getPointAt(driveU, tmpP); c.getTangentAt(driveU, tmpT);
@@ -1985,6 +2087,20 @@
           }
           focusP.copy(tmpP);
           camOff.set(16, 13, 16);
+        } else if (this.sim.type === 'guest-gate-1-fpv' || this.sim.type === 'guest-gate-2-fpv' || this.sim.type === 'guest-gate-4-fpv') {
+          // Human eye-level First-Person POV walkthrough physically passing through open Blender stadium gate!
+          this.carMesh.visible = false;
+          if (charR) charR.visible = false;
+          const bob = Math.sin(u * Math.PI * 16) * 0.055;
+          this.desiredCam.set(tmpP.x, 1.72 + bob, tmpP.z);
+          this.desiredTarget.set(tmpP.x + tmpT.x * 14, 1.85 + (u > 0.72 ? 1.5 : 0), tmpP.z + tmpT.z * 14);
+          if (opts.snapCamera && this.camera && this.camTarget) {
+            this.camera.position.copy(this.desiredCam);
+            this.camTarget.copy(this.desiredTarget);
+            this.camera.lookAt(this.camTarget);
+          }
+          if (this.sim.onUpdate) this.sim.onUpdate({ t, stageIdx: 0, stageInfo: null, playing: this.sim.playing });
+          return;
         } else {
           this.carMesh.visible = false;
           if (charR) {
@@ -2005,6 +2121,32 @@
           focusP.copy(tmpP);
           camOff.set(11, 8.5, 11);
         }
+      }
+
+      if (this.sim.type === 'guest-seating-cinematic') {
+        this.carMesh.visible = false;
+        if (charR) charR.visible = false;
+        const u = Math.max(0, Math.min(1, t));
+        if (u < 0.35) {
+          const p = u / 0.35;
+          this.desiredCam.set(54 - p * 20, 44 - p * 12, 34 - p * 24);
+          this.desiredTarget.set(0, 4, -14);
+        } else if (u < 0.70) {
+          const p = (u - 0.35) / 0.35;
+          this.desiredCam.set(34 - p * 30, 32 - p * 22, 10 - p * 46);
+          this.desiredTarget.set(-6 * p, 4.5, -24 + p * 10);
+        } else {
+          const p = (u - 0.70) / 0.30;
+          this.desiredCam.set(4 - p * 2, 9.2, -37.5);
+          this.desiredTarget.set(-22.5, 4.4, -14.0);
+        }
+        if (opts.snapCamera && this.camera && this.camTarget) {
+          this.camera.position.copy(this.desiredCam);
+          this.camTarget.copy(this.desiredTarget);
+          this.camera.lookAt(this.camTarget);
+        }
+        if (this.sim.onUpdate) this.sim.onUpdate({ t, stageIdx: 0, stageInfo: null, playing: this.sim.playing });
+        return;
       }
 
       if (this.camMode === CAM_STATE.CINEMATIC_FOLLOW) {
@@ -2259,8 +2401,16 @@
             this.sim.t += dt * rate * this.sim.speed;
             if (this.sim.t >= 1.0) {
               this.sim.t = 1.0;
-              this.sim.playing = false;
-              if (this.sim.onComplete) this.sim.onComplete();
+              if (this.sim.autoLoop) {
+                this.sim.holdTimer = (this.sim.holdTimer || 0) + dt;
+                if (this.sim.holdTimer >= 2.4) {
+                  this.sim.holdTimer = 0;
+                  this.sim.t = 0;
+                }
+              } else {
+                this.sim.playing = false;
+                if (this.sim.onComplete) this.sim.onComplete();
+              }
             }
           }
           this._applySimPose(this.sim.t, dt);

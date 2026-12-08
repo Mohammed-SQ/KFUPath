@@ -271,10 +271,18 @@
           if (entry.target.id === 'v11-timeline') {
             entry.target.classList.toggle('is-in-view', entry.isIntersecting);
           }
-          // Pause live 3D flyover if scrolled out of view
-          if (entry.target.id === 'v11-campus-3d' && landing3DEngine && !entry.isIntersecting) {
-            landing3DPlaying = false;
-            applyLandingCopy();
+          // Auto-start 3D campus flyover when scrolled into view; pause when outside viewport (Req #15)
+          if (entry.target.id === 'v11-campus-3d') {
+            const reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            if (entry.isIntersecting) {
+              if (!landing3DEngine && !reduced && !document.getElementById('view-home')?.hidden) {
+                launchPublicSimulation(false);
+              } else if (landing3DEngine) {
+                landing3DPlaying = !reduced;
+              }
+            } else if (landing3DEngine) {
+              landing3DPlaying = false;
+            }
           }
         });
       }, { threshold: 0.1 });
@@ -316,7 +324,7 @@
     landing3DRaf = requestAnimationFrame(stepPublicFlyover);
   }
 
-  function launchPublicSimulation() {
+  function launchPublicSimulation(shouldScroll = true) {
     const previewWrap = document.getElementById('v11-sim-preview');
     const liveWrap = document.getElementById('v11-sim-live');
     const mount = document.getElementById('v11-sim-canvas-host');
@@ -330,8 +338,7 @@
     applyLandingCopy();
     if (cap) cap.textContent = V11_COPY[currentLang()].campus_sim_loading;
 
-    const section = document.getElementById('v11-campus-3d');
-    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (shouldScroll) { const section = document.getElementById('v11-campus-3d'); if (section) section.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 
     global.ensureThreeLoaded()
       .then(() => {
@@ -464,6 +471,13 @@
         initialized = true;
         wireLandingEvents();
         setupScrollObservers();
+        const kickPreload = () => {
+          if (global.kfupmEngine && typeof global.kfupmEngine.preloadGLBInBackground === 'function') {
+            global.kfupmEngine.preloadGLBInBackground();
+          }
+        };
+        if (typeof global.requestIdleCallback === 'function') global.requestIdleCallback(kickPreload, { timeout: 1400 });
+        else setTimeout(kickPreload, 900);
       }
       applyLandingCopy();
     },

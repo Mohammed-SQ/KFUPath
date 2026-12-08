@@ -21,9 +21,10 @@
     activeTimers = [];
   }
 
-  // ==================== AUTOMATIC CINEMATIC 3D STATION VIEWER (ONLY 3 CONTROLS: PLAY/PAUSE, REPLAY, FULLSCREEN) ====================
+  // ==================== AUTOMATIC CINEMATIC 3D STATION VIEWER (V13: FULL-SCREEN ICON ONLY) ====================
   function createAutoCinematicViewer(host, opts) {
     const id = 'k3d-' + Math.random().toString(36).slice(2, 7);
+    const reducedMotion = Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
     host.innerHTML = `
       <div class="k3d-station-wrap">
         <div class="v10-compact-facts">
@@ -46,20 +47,10 @@
             <p>${esc(opts.where)}</p>
           </div>
 
-          <div class="v10-cinematic-badge">
-            <span class="v10-live-dot"></span>
-            <span>${esc(opts.sceneBadge || t('عرض تلقائي 3D', 'Automatic 3D Preview'))}</span>
-          </div>
-
-          <div class="k3d-sim-bar">
-            <span class="k3d-sim-msg" id="${id}-simmsg">${esc(opts.initialMsg || '')}</span>
-            <div class="k3d-sim-btns">
-              <button type="button" class="btn btn-primary btn-sm" id="${id}-play" title="${t('إيقاف / تشغيل', 'Pause / Play')}">${ico('pause')}<span>${t('إيقاف', 'Pause')}</span></button>
-              <button type="button" class="btn btn-sm" id="${id}-replay" title="${t('إعادة العرض', 'Replay')}">${ico('restart')}<span>${t('إعادة', 'Replay')}</span></button>
-              ${opts.allowSpeed ? `<button type="button" class="btn btn-sm" id="${id}-spd">1x</button>` : ''}
-              <button type="button" class="btn btn-lime btn-sm" id="${id}-fs" title="${t('ملء الشاشة', 'Full Screen')}">${ico('expand')}<span>${t('ملء الشاشة', 'Full Screen')}</span></button>
-            </div>
-          </div>
+          <div class="k3d-v13-caption" id="${id}-simmsg">${esc(opts.initialMsg || '')}</div>
+          <button type="button" class="k3d-fs-corner-btn" id="${id}-fs" aria-label="${t('ملء الشاشة', 'Full Screen')}" title="${t('ملء الشاشة', 'Full Screen')}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
         </div>
 
         <div class="k3d-extra-panel" id="${id}-extra"></div>
@@ -73,36 +64,28 @@
     const loadTxt = host.querySelector(`#${id}-loadtxt`);
     const fallbackEl = host.querySelector(`#${id}-fallback`);
     const simMsg = host.querySelector(`#${id}-simmsg`);
-    const playBtn = host.querySelector(`#${id}-play`);
-    const replayBtn = host.querySelector(`#${id}-replay`);
-    const spdBtn = host.querySelector(`#${id}-spd`);
-
-    function syncPlayBtn(playing) {
-      playBtn.innerHTML = playing
-        ? `${ico('pause')}<span>${t('إيقاف', 'Pause')}</span>`
-        : `${ico('play')}<span>${t('تشغيل', 'Play')}</span>`;
-    }
 
     function launchAutoSim() {
       eng.setSpeed(1.0);
-      if (spdBtn) spdBtn.textContent = '1x';
       eng.startSimulation(opts.simType, opts.profile, {
+        autoLoop: !reducedMotion,
         onUpdate: (info) => {
-          if (opts.onStepMessage) simMsg.textContent = opts.onStepMessage(info.t);
+          if (opts.onStepMessage && simMsg) simMsg.textContent = opts.onStepMessage(info.t);
           if (opts.onCustomUpdate) opts.onCustomUpdate(info);
         },
         onComplete: () => {
-          syncPlayBtn(false);
           if (opts.onComplete) opts.onComplete();
         }
       });
-      syncPlayBtn(true);
+      if (reducedMotion) {
+        eng.sim.playing = false;
+      }
     }
 
     const ok = eng.mountTo(canvasHost, {
       labelsEl: labelsHost,
       showLabels: false,
-      manualControls: false, // V10 Req #6: Disable manual orbit/drag/zoom inside automatic station demonstrations!
+      manualControls: false,
       onLoadProgress: (pct) => {
         if (loadTxt) loadTxt.textContent = t(`جاري تحميل نموذج الحرم 3D... ${pct}%`, `Loading 3D Campus... ${pct}%`);
       },
@@ -119,24 +102,9 @@
       if (loaderEl) loaderEl.hidden = true;
       if (fallbackEl) fallbackEl.hidden = false;
     } else {
-      // Automatically begin cinematic demonstration immediately!
       launchAutoSim();
     }
 
-    playBtn.addEventListener('click', () => {
-      const playing = eng.togglePlay();
-      syncPlayBtn(playing);
-    });
-    replayBtn.addEventListener('click', () => {
-      launchAutoSim();
-    });
-    if (spdBtn) {
-      spdBtn.addEventListener('click', () => {
-        const next = eng.sim.speed === 1 ? 2 : (eng.sim.speed === 2 ? 0.5 : 1);
-        eng.setSpeed(next);
-        spdBtn.textContent = `${next}x`;
-      });
-    }
     host.querySelector(`#${id}-fs`).addEventListener('click', () => {
       const box = host.querySelector(`#${id}-box`);
       if (!document.fullscreenElement && box.requestFullscreen) box.requestFullscreen();
@@ -578,25 +546,27 @@
               <strong class="k3d-bp-eta ${next.arrived ? 'arrived' : ''}">${formatMMSS(next.etaSec, next.arrived, ar)}</strong>
             </div>
           </div>
-          <div class="k3d-bp-actions">
-            <button type="button" class="btn btn-sm ${isTrackingNext ? 'btn-lime' : 'btn-primary'}" id="k3d-bp-track-main" data-track-bus="${esc(next.busId)}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-              <span>${isTrackingNext ? t('إيقاف تتبع الحافلة', 'Stop Tracking Bus') : t('تتبع الحافلة', 'Track Bus')}</span>
-            </button>
-          </div>
         ` : ''}
         <div class="k3d-bp-list">
           <div class="k3d-bp-list-hd">${t('الرحلات القادمة (محسوبة من حركة الحافلات)', 'Next 3 Scheduled Arrivals (Live Sim)')}</div>
           ${data.arrivals.map((a) => {
             const trk = eng.trackedBusId === a.busId;
             return `<div class="k3d-bp-row ${a.arrived ? 'is-arrived' : ''}">
-              <span class="k3d-bp-dot" style="background:${a.accentHex};"></span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${a.accentHex}" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="11" rx="2"/><path d="M3 11h18M7 17v2M17 17v2"/></svg>
               <strong class="k3d-bp-row-id">${esc(a.busId)}</strong>
               <span class="k3d-bp-row-eta">${formatCountdown(a.etaSec, a.arrived, ar)}</span>
               <button type="button" class="k3d-bp-mini-track ${trk ? 'active' : ''}" data-track-bus="${esc(a.busId)}">${trk ? t('متابع', 'Tracking') : t('تتبع', 'Track')}</button>
             </div>`;
           }).join('')}
         </div>
+        ${next ? `
+          <div class="k3d-bp-actions" style="margin-top:12px;margin-bottom:0;">
+            <button type="button" class="btn ${isTrackingNext ? 'btn-lime' : 'btn-primary'}" id="k3d-bp-track-main" data-track-bus="${esc(next.busId)}" style="min-height:44px;font-weight:800;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>${isTrackingNext ? t('إيقاف تتبع الحافلة', 'Stop Tracking Bus') : t('تتبع الحافلة على الخريطة', 'Track Bus on Map')}</span>
+            </button>
+          </div>
+        ` : ''}
       `;
 
       panel.querySelector('#k3d-bp-close-btn')?.addEventListener('click', () => {
