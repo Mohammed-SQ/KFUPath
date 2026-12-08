@@ -293,6 +293,8 @@
   const isAr = () => state.lang === 'ar';
   const esc = (s) => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 2800); }
+  const showToast = toast;
+  window.showToast = toast;
 
   function speakText(text) {
     if (!window.speechSynthesis) { toast(isAr() ? 'المتصفح لا يدعم القراءة الصوتية' : 'Voice synthesis unavailable'); return; }
@@ -1360,7 +1362,6 @@
     state.savedLot = lotLabel;
     saveState();
   };
-  window.showToast = showToast;
 
   function renderGraduate() {
     if (activeWidgetCtrl) { activeWidgetCtrl.destroy(); activeWidgetCtrl = null; }
