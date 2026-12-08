@@ -1,33 +1,91 @@
-# KFUPath — KFUPM Batch 57 Interactive 3D Graduation Guide
+<div align="center">
 
-An interactive 3D digital twin and personalized graduation journey web app for King Fahd University of Petroleum & Minerals (KFUPM) graduates and guests, built for GradXThon.
+# KFUPath | مسار
 
-## 3D Campus Integration (`assets/kfupm_campus_map.glb`)
-The website loads our custom Blender campus model (`assets/kfupm_campus_map.glb`, `8.81 MB`) once via a single shared Three.js (`r128` + `GLTFLoader`) WebGL engine (`js/kfupm-3d-engine.js`) and reuses it across all navigation stations, the full-screen map, the 12-stage Graduation Journey simulator, and GeoGuessr-style virtual exploration:
+### Your graduation journey, reimagined.
+### رحلة تخرجك، بتجربة رقمية متكاملة.
 
-- **Completed Blender Campus Assets Preserved**: KFUPM Water Tower, two iconic KFUPM University Entrance Gates (`KFUPM_University_Entrance_Mountain` and `KFUPM_University_Entrance_Parking` with right-to-left Arabic signage), 4-Floor Parking Building (with individual floor inspection), Outdoor Parking Area P2, 3 glass bus shelters, 5 open modeled stadium gates (Gates 1–5), Dhahran limestone mountain terrain, graduation stadium with `KFUPath` / `CLASS OF 57` LED stage, and all 24 college graduate seating blocks (`CCM`, `CEP`, `KBS`, `CDB`, `CCH`, `CPG` across blue male, pink female, and central red carpets).
-- **Interactive Graduate Stations (Stations 5–10)**:
-  - **Station 5 (Rehearsal)**: Rehearsal date, gathering location, and *"Experience the Rehearsal"* 3D walkthrough.
-  - **Station 6 (Parking & SmartPark)**: University entrance-to-parking car drive simulation, 4-floor parking inspector, outdoor P2 support, and SmartPark simulated occupancy.
-  - **Station 7 (54-Bus Shuttle)**: 54 instanced shuttle buses driven by a shared simulation clock with live arrival countdowns and interactive boarding-to-stadium simulation (labeled as simulated operational data).
-  - **Station 8 (Stadium Gates)**: Open passageway walking navigation through Gate 3 and inspection of Gates 1–5 (strictly separate from university entrances; Gate 5 kept configurable).
-  - **Station 9 (Personalized Seating)**: *"Find My Seat"* aerial-to-block flyover, highlighting the graduate's exact male/female college blocks while dimming unrelated blocks, plus a First-Person Stage View facing the `KFUPath` LED screen.
-  - **Station 10 (Graduation Procession)**: Official procession route to the stage with certificate celebration and 1st/3rd-person camera toggle.
-- **Signature 12-Stage Graduation Journey**: Launched from the graduate welcome hero (*"عِش رحلتك قبل يوم التخرج / Experience Your Graduation Journey"*), connecting every stage from entering KFUPM by car through the graduation procession.
-- **Virtual Campus Exploration (GeoGuessr-style)**: First-person ground-level movement (WASD/Arrows on desktop, D-pad on mobile), collision clamping that permits walking through all 5 open stadium gates, quick destination teleports, and a live 2D mini-map radar (clearly labeled as virtual 3D exploration, not live GPS or Street View).
-- **Bilingual & Fallback Ready**: Complete Arabic (RTL) and English (LTR) support, hidden-by-default navigation routes, and automatic 2D fallback if WebGL is unavailable.
+**KFUPM · Batch 57 · GradXThon**
 
-## Running Locally
-Because browsers restrict `fetch()` for local `.glb` files over `file://`, serve the repository over HTTP:
+[Explore KFUPath | جرّب المنصة](https://mohammed-sq.github.io/KFUPath/)
+
+<img src="assets/landing/hero-tower.webp" alt="KFUPM campus" width="100%">
+
+</div>
+
+## About the project | عن المشروع
+
+KFUPath is a bilingual interactive graduation companion designed for graduates, guests and families at King Fahd University of Petroleum & Minerals (KFUPM). It brings ceremony preparation, campus navigation, transportation, invitations and post-ceremony guidance into one personalized digital experience.
+
+<div dir="rtl">
+
+مسار منصة رقمية تفاعلية تهدف إلى تسهيل رحلة التخرج في جامعة الملك فهد للبترول والمعادن، من الاستعداد للحفل وحتى لقاء العائلة بعد انتهائه. تجمع المنصة الإرشاد الشخصي والخرائط التفاعلية والتنقل والدعوات في تجربة واحدة سهلة الاستخدام، طُوّرت ضمن هاكاثون GradXThon للدفعة 57.
+
+</div>
+
+## The experience | التجربة
+
+| Graduate journey — رحلة الخريج | Guest journey — رحلة الضيف |
+| --- | --- |
+| <img src="assets/landing/role-graduate.webp" width="420" alt="Graduate experience illustration"> | <img src="assets/landing/role-guest.webp" width="420" alt="Guest experience illustration"> |
+| 11 interactive stations, from graduation readiness to memories. | Digital invitations, parking, shuttle guidance, entrances, seating and reunion. |
+| 11 محطة تفاعلية من الاستعداد للتخرج إلى توثيق الذكريات. | دعوات رقمية وإرشاد للمواقف والحافلات والبوابات والجلوس واللقاء. |
+
+## Interactive 3D campus | الحرم الجامعي ثلاثي الأبعاد
+
+<img src="assets/landing/campus-3d.webp" alt="3D campus illustration" width="100%">
+
+Explore a custom Blender campus model through interactive maps and animated journeys covering parking, shuttle stops, stadium entrances and college seating.
+
+استكشف نموذج الحرم الجامعي ثلاثي الأبعاد عبر خرائط تفاعلية ومحاكاة مرئية للمواقف ومحطات الحافلات وبوابات الملعب ومقاعد الكليات.
+
+## Key features | أبرز المميزات
+
+| Feature | Description / الوصف |
+| --- | --- |
+| <img src="assets/landing/feat-smartpark.webp" width="220" alt="SmartPark illustration"> | **SmartPark** — Parking guidance and saved return routes.<br>إرشاد للمواقف وحفظ مسار العودة. |
+| <img src="assets/landing/feat-shuttlesync.webp" width="220" alt="ShuttleSync illustration"> | **ShuttleSync** — Simulation of 54 shuttle buses with arrival countdowns.<br>محاكاة 54 حافلة مع عد تنازلي للوصول. |
+| <img src="assets/landing/feat-smart-invites.webp" width="220" alt="Smart invitations illustration"> | **Smart Invites** — Personalized QR invitations and guest guidance.<br>دعوات رقمية مخصصة وإرشاد للضيوف. |
+| <img src="assets/landing/feat-find-seat.webp" width="220" alt="Seating illustration"> | **Find My Seat** — Personalized college seating visualization.<br>عرض مرئي لموقع مقعد الخريج حسب الكلية. |
+| <img src="assets/landing/feat-guest-radar.webp" width="220" alt="Reunion radar illustration"> | **Guest Radar** — Meeting-point and reunion guidance.<br>إرشاد لنقاط اللقاء بعد الحفل. |
+| <img src="assets/landing/feat-my-moment.webp" width="220" alt="Graduation memories illustration"> | **My Moment** — Personalized graduation memories.<br>ذكريات تخرج مخصصة. |
+
+The interface supports Arabic (RTL), English (LTR), accessible guidance and responsive layouts.
+
+تدعم المنصة العربية والإنجليزية والتصميم المتجاوب والإرشاد الميسر.
+
+## Technology | التقنيات
+
+HTML · CSS · JavaScript · Three.js · WebGL · Blender · glTF/GLB · GitHub Pages
+
+The shared 3D engine loads the campus model from `assets/kfupm_campus_map.glb`. Optional Firebase integration is intended for cross-device reunion location sharing and requires a configured, secured backend and participant consent.
+
+## Getting started | التشغيل المحلي
 
 ```bash
+git clone https://github.com/Mohammed-SQ/KFUPath.git
+cd KFUPath
 python3 -m http.server 8080
-# Open http://localhost:8080/
 ```
 
-## GitHub Pages / Deployment
-All asset paths (`./assets/kfupm_campus_map.glb`, `./js/kfupm-3d-engine.js`, `./js/kfupm-experience-ui.js`, `./styles.css`) are relative so the site works cleanly on GitHub Pages (`https://mohammed-sq.github.io/KFUPath/`) or any static host.
+Open [localhost:8080](http://localhost:8080/). Serve over HTTP rather than opening the HTML file directly.
 
+## Project team | فريق المشروع
 
-## Optional Live Reunion Radar Sync (Firebase)
-The post-ceremony Reunion Radar runs out of the box in interactive simulation mode with local device GPS support. To enable cross-device live location sharing in a production deployment, define `window.KFUPATH_FIREBASE_CONFIG = { databaseURL: "https://<your-project>.firebaseio.com" }` before loading `js/kfupm-v14-widgets.js`.
+| Developer | GitHub |
+| --- | --- |
+| Mohammed Alluqman — محمد اللقمان | [Mohammed-SQ](https://github.com/Mohammed-SQ) |
+| Dhaiem Ajeebi | [GitHub contributor](https://github.com/Mohammed-SQ/KFUPath/graphs/contributors) |
+
+## Project status | حالة المشروع
+
+KFUPath is a GradXThon prototype, not an official university admission or navigation service. Parking occupancy, shuttle arrivals, seating illustrations and reunion radar may use simulated data. Live cross-device tracking requires additional configuration. Follow official university instructions on ceremony day.
+
+مسار نموذج أولي للهاكاثون وليس خدمة دخول أو ملاحة رسمية للجامعة. بيانات المواقف والحافلات والمقاعد والرادار قد تكون محاكاة لأغراض العرض، وتتطلب مشاركة الموقع الحية إعدادات إضافية. تُتبع تعليمات الجامعة الرسمية يوم الحفل.
+
+<div align="center">
+<img src="assets/landing/ending-ceremony.webp" alt="Graduation ceremony illustration" width="100%">
+
+**Built for GradXThon · KFUPM · Class of 57**
+
+</div>
