@@ -1,6 +1,6 @@
 # KFUPath — KFUPM Batch 57 Interactive 3D Graduation Guide
 
-An interactive 3D digital twin and personalized graduation journey web app for King Fahd University of Petroleum & Minerals (KFUPM) graduates, guests, and families, built for GradXThon.
+An interactive 3D digital twin and personalized graduation journey web app for King Fahd University of Petroleum & Minerals (KFUPM) graduates and guests, built for GradXThon.
 
 ## 3D Campus Integration (`assets/kfupm_campus_map.glb`)
 The website loads our custom Blender campus model (`assets/kfupm_campus_map.glb`, `8.81 MB`) once via a single shared Three.js (`r128` + `GLTFLoader`) WebGL engine (`js/kfupm-3d-engine.js`) and reuses it across all navigation stations, the full-screen map, the 12-stage Graduation Journey simulator, and GeoGuessr-style virtual exploration:
